@@ -18,17 +18,23 @@
 //   PBatch.warp = tr.warp                  partículas (fumaça, faíscas, brilhos) são desenhadas já giradas
 // =====================================================================================
 (function () {
-  const sstep = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  // smootherstep: começa e termina com velocidade E aceleração zero (a pista não "dá um tranco" ao começar a girar)
+  const s5 = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10));
+  // saca-rolha: a VELOCIDADE do giro sobe suave (smoothstep) na 1ª fração f, fica constante e desce suave na última fração f.
+  // (giro = integral da velocidade; ∫smoothstep = x³ - x⁴/2). Com f = 0,3 o pico é 1,43x a média (o smoothstep puro dava 1,5x
+  // e já começava girando com velocidade crescendo em linha reta)
+  const rollP = (s, f) => { s = s <= 0 ? 0 : s >= 1 ? 1 : s; const I = x => x * x * x - x * x * x * x / 2;
+    const v = s < f ? f * I(s / f) : s > 1 - f ? (1 - f) - f * I((1 - s) / f) : f / 2 + (s - f); return v / (1 - f); };
   const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _pv = new THREE.Vector3(), _wk = new THREE.Vector3();
 
   function create(tr, def) {
     if (!def.warp || !def.warp.length) return null;
     const N = tr.N, S = tr.S, T = tr.T, W = tr.W, hAt = tr.hAt || (() => 0);
     // zona: { a, b (nós), roll (graus), R (altura do eixo), ease (nós da entrada/saída), kind: 'wall' | 'roll' }
-    //  'wall': sobe até roll, fica, e volta (entrada e saída de "ease" nós)
-    //  'roll': gira de 0 até roll (360 = volta inteira) suave ao longo do trecho todo
+    //  'wall': sobe até roll, fica, e volta (entrada e saída de "ease" nós, em smootherstep)
+    //  'roll': gira de 0 até roll (360 = volta inteira) ao longo do trecho todo; ease (< 1) = fração em que o giro acelera/freia
     const zones = def.warp.map(z => {
-      const o = Object.assign({ R: 30, ease: 16, kind: 'wall' }, z); o.rad = o.roll * Math.PI / 180;
+      const o = Object.assign({ R: 30, ease: z.kind === 'roll' ? 0.3 : 16, kind: 'wall' }, z); o.rad = o.roll * Math.PI / 180;
       o.a0 = o.a - 10; o.b0 = o.b + 10;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = o.a0; i <= o.b0; i++) { const p = S[((i % N) + N) % N]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -39,8 +45,8 @@
     function theta(u) {
       for (const z of zones) {
         if (u < z.a || u > z.b) continue;
-        if (z.kind === 'roll') return z.rad * sstep((u - z.a) / (z.b - z.a));
-        return z.rad * Math.min(sstep((u - z.a) / z.ease), sstep((z.b - u) / z.ease));
+        if (z.kind === 'roll') return z.rad * rollP((u - z.a) / (z.b - z.a), z.ease);
+        return z.rad * Math.min(s5((u - z.a) / z.ease), s5((z.b - u) / z.ease));
       }
       return 0;
     }
@@ -88,7 +94,9 @@
       // CURVA COMPENSADA: com a pista girada de θ, só cos(θ) da curva aparece como curva para o lado na tela (o resto vira
       // subida/descida no referencial do kart). Sem compensar, numa parede de 80° a curva parecia uma reta e o kart era
       // "puxado" para fora sem motivo visível. Esta é a parte da curva que a própria pista faz pelo kart (rad/m).
-      bankTurn(u) { const th = theta(u); if (th === 0) return 0; const i = ((Math.round(u) % N) + N) % N; return K[i] * (1 - Math.cos(th)); },
+      // (curvatura interpolada entre os nós: sem degraus de um nó para o outro)
+      bankTurn(u) { const th = theta(u); if (th === 0) return 0; const i0 = Math.floor(u), f = u - i0, a = ((i0 % N) + N) % N, b = (a + 1) % N;
+        return (K[a] + (K[b] - K[a]) * f) * (1 - Math.cos(th)); },
       // hover: o kart está num trecho de hover (girado, com folga de alguns nós antes/depois)
       hoverAt(idx) { for (const z of zones) { for (const c of [idx, idx - N, idx + N]) if (c >= z.a - 8 && c <= z.b + 8) return true; } return false; },
       // geometria da pista: ponto plano p no nó (fracionário) u -> mundo (no lugar)
@@ -121,7 +129,9 @@
         // câmera: presa ao referencial do kart (gira junto com a pista em volta dele, com um pouco de atraso suave)
         if (P && P.pos) {
           const u = locate(P.pos, P.idx); this.quatAt(u >= 0 ? u : 0, this._qk); if (u < 0) this._qk.identity();
-          const k = 1 - Math.exp(-30 * dt);   // quase sem atraso: com atraso o saca-rolha deixava a tela torta (~25°) e parecia que o kart escorregava if (this._camQ.dot(this._qk) < 0) this._camQ.set(-this._camQ.x, -this._camQ.y, -this._camQ.z, -this._camQ.w);
+          const k = 1 - Math.exp(-30 * dt);   // quase sem atraso: com atraso o saca-rolha deixava a tela torta (~25°) e parecia que o kart escorregava
+          // mesmo hemisfério: sem isto, perto dos 180°/360° do saca-rolha o slerp ia pelo caminho LONGO e a câmera dava uma volta
+          if (this._camQ.dot(this._qk) < 0) this._camQ.set(-this._camQ.x, -this._camQ.y, -this._camQ.z, -this._camQ.w);
           this._camQ.slerp(this._qk, k);
           if (Math.abs(1 - Math.abs(this._camQ.w)) > 1e-6) {
             this._camSave = [camera.position.clone(), camera.quaternion.clone()];

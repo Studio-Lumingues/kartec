@@ -122,7 +122,7 @@
       const models = [mk(9, 7, 3.6, false, ROOF), mk(8, 7, 3.4, true, ROOF2), mk(11, 7.5, 3.8, false, 0x6b4a3a), mk(7.5, 6.5, 3.4, true, ROOF)];
       const lists = models.map(() => []);
       // fileiras de casas de frente para a pista, em ruas paralelas a ela
-      const rows = [[0, 60, 1, 52], [0, 60, 1, 70], [444, 520, 1, 48], [444, 520, 1, 66], [650, 700, 1, 50], [740, 800, -1, 48], [740, 800, -1, 66], [186, 236, 1, 60], [300, 340, -1, 70]];
+      const rows = [[0, 60, 1, 52], [0, 60, 1, 70], [458, 543, 1, 48], [458, 543, 1, 66], [679, 731, 1, 50], [787, 847, -1, 48], [787, 847, -1, 66], [186, 237, 1, 60], [312, 365, -1, 70]];
       rows.forEach(([a, b, sd, dd], ri) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (rnd() < 0.2) continue; const v = Math.floor(rnd() * models.length), md = models[v], r = Math.max(md.w, md.d) * 0.62;
         const p = side(k, sd * (W + dd + (rnd() - 0.5) * 3), 0); if (distTrack(p.x, p.z) < W + CB + 14 || !isFree(p.x, p.z, r) || inCutArea(p.x, p.z)) continue;
         lists[v].push({ x: p.x, z: p.z, ry: faceTrack(p, k) }); houses.push({ x: p.x, z: p.z, ry: faceTrack(p, k), md }); reserve(p.x, p.z, r); tr.obstacles.push({ x: p.x, z: p.z, r: r * 0.8 }); } });
@@ -181,7 +181,7 @@
     // PÚBLICO na beira da pista: kimonos coloridos, balança e pula quando um kart passa perto
     // ======================================================================
     const crowd = [];
-    { const spots = [[4, 26, 1], [36, 60, -1], [96, 116, 1], [164, 186, 1], [444, 470, -1], [480, 500, 1], [652, 676, -1], [742, 770, 1], [780, 812, -1]];
+    { const spots = [[4, 26, 1], [36, 60, -1], [96, 116, 1], [164, 186, 1], [458, 487, -1], [497, 519, 1], [681, 707, -1], [789, 817, 1], [827, 859, -1]];
       spots.forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 1) { if (rnd() < 0.45) continue; const k = wrapI(i); if (elevated(k)) continue;
         const dd = W + CB + 5.2 + rnd() * 5, p = side(k, sd * dd, 0); if (inCutArea(p.x, p.z) || !isFree(p.x, p.z, 0.7)) continue;
         crowd.push({ x: p.x, z: p.z, ry: faceTrack(p, k) + (rnd() - 0.5) * 0.6, ph: rnd() * 6.283, s: 0.85 + rnd() * 0.3, i: k, c: [0xc0392b, 0x2f4f7f, 0xe9a23b, 0xf0a7bd, 0x5aa7a0, 0xf3ead8, 0x8c5aa8][Math.floor(rnd() * 7)], jump: 0 }); } });

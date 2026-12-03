@@ -205,8 +205,8 @@
     function lanternAt(x, y, z, s, glowBig, q, c) { lanterns.push({ x, y, z, s, q, c: c || LCOL[lanterns.length % LCOL.length] }); const gl = ctx.glowSpr(0xffa050, 8, 0.4); gl.position.set(x, y, z); gl.userData.lampScale = (glowBig ? 0.5 : 0.32) * s; tr.lamps.push(gl); }
     // fileiras de lanternas penduradas entre postes, nos dois lados da pista
     const dI = (a, b) => Math.abs(((a - b) % N + N + N / 2) % N - N / 2);
-    const TORII = [96, 472, 664, 800], nearTorii = i => TORII.some(t => dI(i, t) < 3);
-    const OVER = [50, 128, 456, 498, 686, 734, 790, 814];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
+    const TORII = [96, 489, 694, 847], nearTorii = i => TORII.some(t => dI(i, t) < 3);
+    const OVER = [50, 128, 472, 516, 717, 781, 837, 861];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
     const lanternRow = (a, b, every) => { const posts = [];
       for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k) || nearTorii(k) || OVER.includes(k)) continue; [-1, 1].forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
       const geo = new THREE.CylinderGeometry(0.22, 0.28, 1, 6);
@@ -215,7 +215,7 @@
         const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(V3(A.p.x + (B.p.x - A.p.x) * t, 7.8 - Math.sin(Math.PI * t) * 1.6, A.p.z + (B.p.z - A.p.z) * t)); }
         const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.05, 4, false), M.ink); add(cord);
         [0.25, 0.5, 0.75].forEach(t => { const p = pts[Math.round(t * 12)]; lanternAt(p.x, p.y - 1.0, p.z, 0.9); }); } };
-    lanternRow(8, 62, 6); lanternRow(122, 150, 6); lanternRow(160, 244, 6); lanternRow(444, 542, 6); lanternRow(650, 772, 6); lanternRow(778, 818, 6);
+    lanternRow(8, 62, 6); lanternRow(122, 150, 6); lanternRow(160, 246, 6); lanternRow(458, 568, 6); lanternRow(679, 819, 6); lanternRow(825, 865, 6);
 
     // ======================================================================
     // PORTAIS TORII sobre a pista
@@ -358,7 +358,7 @@
     const spot = (i, sd, d, r) => { const p = side(wrapI(i), sd * d, 0); return distTrack(p.x, p.z) > W + CB + r && isFree(p.x, p.z, r) && !inCutArea(p.x, p.z) ? p : null; };
     const faceTrack = (p, i) => { const s = S[wrapI(i)]; return Math.atan2(s.x - p.x, s.z - p.z); };
     { const q = spot(36, 1, W + 95, 30) || spot(20, 1, W + 120, 30); if (q) ferris(q.x, q.z, faceTrack(q, 36) + Math.PI / 2); }
-    [[300, -1, 110, 5, 1.25], [522, 1, 90, 4, 1.05], [612, -1, 120, 5, 1.2], [772, 1, 95, 3, 1], [150, 1, 90, 3, 0.9]].forEach(([i, sd, d, tiers, sc]) => { const q = spot(i, sd, W + d, 16 * sc) || spot(i, sd, W + d + 40, 16 * sc); if (q) pagoda(q.x, q.z, tiers, sc, faceTrack(q, i)); });
+    [[312, -1, 110, 5, 1.25], [546, 1, 90, 4, 1.05], [638, -1, 120, 5, 1.2], [819, 1, 95, 3, 1], [150, 1, 90, 3, 0.9]].forEach(([i, sd, d, tiers, sc]) => { const q = spot(i, sd, W + d, 16 * sc) || spot(i, sd, W + d + 40, 16 * sc); if (q) pagoda(q.x, q.z, tiers, sc, faceTrack(q, i)); });
     for (let k = 0; k < 6; k++) { const i = 6 + k * 9, q = spot(i, 1, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); }
 
 
@@ -387,7 +387,7 @@
     for (let i = 4, n = 0; i < N; i += 21, n++) { const k = wrapI(i); if (elevated(k) || (WP && WP.hoverAt(k))) continue;
       const q = spot(k, n % 2 ? 1 : -1, W + CB + 8.5, 2.5); if (q) { stoneLantern(q); reserve(q.x, q.z, 2.5); } }
     // mais barraquinhas do festival
-    [[456, -1], [468, -1], [674, 1], [686, 1], [792, -1], [804, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); });
+    [[472, -1], [485, -1], [705, 1], [717, 1], [839, -1], [851, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); });
 
     // bandeiras NOBORI (faixas verticais de pano) em fila na beira das retas
     { const mk = (cloth, band) => mergeColored([
@@ -398,7 +398,7 @@
         { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(0.04, 4.4, 0.8, 0, Math.PI / 2, 0) },
         { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(-0.04, 4.4, 0.8, 0, -Math.PI / 2, 0) }]);
       const vars = [mk(0xc0392b, 0xf3ead8), mk(0xf3ead8, 0xc0392b), mk(0x2f4f7f, 0xd9a441), mk(0xd9a441, 0x8c2a22)], lists = vars.map(() => []);
-      [[64, 118, 1], [124, 152, -1], [164, 244, -1], [444, 514, 1], [652, 704, -1], [742, 776, 1]].forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (elevated(k) || nearTorii(k)) continue;
+      [[64, 118, 1], [124, 152, -1], [164, 246, -1], [458, 536, 1], [681, 735, -1], [789, 823, 1]].forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (elevated(k) || nearTorii(k)) continue;
         const p = side(k, sd * (W + CB + 6), 0); if (inCutArea(p.x, p.z) || !isFree(p.x, p.z, 0.6)) continue;
         lists[(i >> 2) % vars.length].push({ p, ry: Math.atan2(T[k].x, T[k].z) }); reserve(p.x, p.z, 1); } });
       const mat = lam(0xffffff, { vertexColors: true }), d = new THREE.Object3D();
@@ -415,7 +415,7 @@
           { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, 0.8) }, { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, -0.8) }]);
         g.scale(s, s, s); return g; };
       const geos = [carp(0x2b2327, 1.25), carp(0xd8432f, 1.0), carp(0x3f6fb0, 0.85)], mat = lam(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), fish = [];
-      [[40, -1], [212, 1], [492, -1], [692, -1], [758, 1]].forEach(([i, sd], n) => { const q = spot(i, sd, W + CB + 22, 5) || spot(i, sd, W + CB + 34, 5); if (!q) return;
+      [[40, -1], [212, 1], [509, -1], [723, -1], [805, 1]].forEach(([i, sd], n) => { const q = spot(i, sd, W + CB + 22, 5) || spot(i, sd, W + CB + 34, 5); if (!q) return;
         const H = 16, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, H, 8), M.wood); pole.position.set(q.x, H / 2, q.z); pole.castShadow = true; add(pole);
         const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M.gold); ball.position.set(q.x, H + 0.4, q.z); add(ball);
         [-1, 1].forEach(sg => { const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.8), M.gold); v.position.set(q.x, H - 0.6, q.z); v.rotation.y = sg * 0.8; add(v); });
@@ -434,7 +434,7 @@
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), M.gold); tip.position.set(0, 5.04, -0.68); g.add(tip);
       add(g); reserve(x, z, 3.2); tr.obstacles.push({ x, z, r: 1.8 });
     }
-    [[22, 1], [58, 1], [138, -1], [450, -1], [480, -1], [680, 1], [768, -1], [798, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 26, 3.5); if (q) wagasa(q.x, q.z, faceTrack(q, i), [0xc0392b, 0xe9a23b, 0xd8432f, 0x3f6fb0][k % 4]); });
+    [[22, 1], [58, 1], [138, -1], [465, -1], [497, -1], [711, 1], [815, -1], [845, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 26, 3.5); if (q) wagasa(q.x, q.z, faceTrack(q, i), [0xc0392b, 0xe9a23b, 0xd8432f, 0x3f6fb0][k % 4]); });
     // em volta do lago e do jardim zen
     cuts.forEach(c => { for (let k = 0; k < 4; k++) { const a = 0.6 + k * 1.55, rr = 1.32, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
       if (distTrack(x, z) > W + CB + 6 && isFree(x, z, 3.5)) wagasa(x, z, Math.atan2(c.cx - x, c.cz - z), k % 2 ? 0xc0392b : 0xe9a23b); } });
@@ -504,6 +504,8 @@
       list.forEach((p, k) => { d.position.copy(p); d.rotation.set(0, rnd() * 6, 0); d.scale.setScalar(0.85 + rnd() * 0.4); d.updateMatrix(); im.setMatrixAt(k, d.matrix); tr.blockers.push({ x: p.x, y: 7, z: p.z, r: 3 }); });
       im.castShadow = true; add(im); }
 
+    // festival nos trechos de hover: portais do dragão, dragões voadores, balões-lanterna e fogos (js/mundo/parque-festa.js)
+    if (window.ParqueFesta) { const r = ParqueFesta.build({ tr, add, S, T, N, W, CB, side, rnd, LO, MID, lanternAt, distTrack, wrapI, roadY, glowSpr: ctx.glowSpr }); tr.festa = r; }
     // lanternas de papel (todas numa malha instanciada: corpo + tampas)
     if (lanterns.length) { const body = new THREE.SphereGeometry(0.75, 12, 8), cap = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 10);
       const im = new THREE.InstancedMesh(body, M.lanternI, lanterns.length), ic = new THREE.InstancedMesh(cap, M.ink, lanterns.length * 2), d = new THREE.Object3D(), cc = new THREE.Color(), off = V3(0, 0, 0);
