@@ -197,25 +197,27 @@ window.CFG = {
       sky: { fog: 0xdbe9f8 }, fogFar: 1500   // distância de visão: a névoa fecha aqui e nada além dela é desenhado (CFG.FOG)
     },
     {
-      // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista gira
-      // (def.warp: o kart sobe pela parede de uma curva de 150° numa subida exponencial até 40 m e depois passa por um
-      // saca-rolha de 360° dentro do Túnel do Dragão),
+      // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista inclina
+      // (def.warp: curva compensada de 150° numa subida exponencial até 40 m e uma onda suave dentro do Túnel do Dragão),
       // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
-      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a parede, gire no Túnel do Dragão e salte para os atalhos.',
+      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, atravesse o Túnel do Dragão e salte para os atalhos.',
       // N: mesmo espaçamento de ~3,9 m por nó (curvas abertas dos hovers: +47 nós em relação à versão anterior)
       W: 20, N: 869, startIdx: 30, time: 0.6, warm: 1,
       // curvas ABERTAS nos hovers: a entrada do 1º hover é uma reta de 70 m (a pista gira na reta, não no meio de uma curva para o
-      // outro lado) e a curva de 150° tem raio 125 m; o grampo antes do saca-rolha e a curva da saída também abriram
+      // outro lado) e a curva de 150° tem raio 125 m; o grampo antes do túnel e a curva da saída também abriram
       segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',100,110],['S',70],['L',125,150],['S',301.48],['R',100,70],['S',90],['L',85,140],['S',40],['S',300],['L',120,90],['S',42.7],['R',80,80],['S',109.21],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
       // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão):
       //  * 1º hover: rampa até 10 m e, na curva de 150°, SUBIDA EXPONENCIAL 10 -> 38 m (cada vez mais íngreme), topo a 40 m e
-      //    descida longa na reta. (girada, a pista desce até ~8 m abaixo do asfalto: por isso o giro só começa acima de 10 m)
+      //    descida longa na reta
       //  * Túnel do Dragão: sobe até 20 m antes de descer para o parque
       elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[394,37],[412,27],[430,15],[446,5],[460,0],[540,0],[566,10],[586,13],[608,20],[632,14],[668,0],[799,0],[868,0]],
-      // pista que gira: a/b = nós; roll = graus (80 = parede; 360 = saca-rolha); R = altura do eixo do giro (m); ease = nós da entrada/saída
-      // (entradas LONGAS: ~140 m para deitar a pista na parede; o saca-rolha acelera e freia o giro suavemente)
-      warp: [{ a: 270, b: 396, roll: 72, R: 34, ease: 36, kind: 'wall' }, { a: 572, b: 642, roll: 360, R: 24, ease: 0.3, kind: 'roll' }],
+      // pista que inclina (warp.js), desenhada girada em volta de um eixo rente ao asfalto (a física não muda):
+      //  * 1º hover: curva compensada de 45° para DENTRO da curva de 150° (a borda de dentro fica, a de fora sobe ~35 m),
+      //    entrando e saindo aos poucos em ~140 m (ease = nós)
+      //  * Túnel do Dragão: onda suave, inclina 30° para um lado e depois para o outro, dentro dos anéis
+      //    (ringY/ringR = altura do centro e raio dos anéis do túnel)
+      warp: [{ a: 270, b: 396, roll: 45, ease: 36, kind: 'bank' }, { a: 566, b: 648, roll: 30, kind: 'wave', ringY: 10, ringR: 30 }],
       // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
       bumpers: [[320, 7], [344, -8], [367, 4], [596, -6], [612, 7], [628, -2]],
       pads: [[100, 6], [499, -5], [692, 0], [829, 6]],

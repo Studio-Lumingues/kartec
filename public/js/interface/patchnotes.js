@@ -11,7 +11,13 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: hover suave, dragões, fogos e pódio do festival', items: [
+    { at: 'auto', title: 'Parque Sakura: hover sem puxão e pistas mais suaves', items: [
+      'Hover sem puxão: antes, ao entrar no hover, a pista desenhada andava dezenas de metros de lado enquanto o kart seguia reto, e parecia que ele era puxado. Agora a pista inclina em volta da própria borda e o kart e a câmera seguem a direção real da pista desenhada',
+      'Câmera do hover mais macia: acompanha a inclinação com um leve amortecimento, sempre atrás do kart',
+      'Primeiro hover: no lugar da parede quase de lado, uma curva compensada de 45° para dentro da curva grande, estilo velódromo. A borda de dentro fica e a de fora sobe',
+      'Túnel do Dragão: o saca-rolha de 360° virou uma onda suave dentro dos anéis, que inclina para um lado e depois para o outro, sem espiral'
+    ] },
+    { at: '2026-12-03T14:33:36-03:00', title: 'Parque Sakura: hover suave, dragões, fogos e pódio do festival', items: [
       'Entrada e saída do hover bem mais suaves: a pista começa a deitar numa reta e leva quase o dobro do caminho para girar, sem tranco. No saca-rolha o giro acelera e freia aos poucos',
       'Curvas mais abertas nos hovers: a curva de 150° ficou com raio maior, e o grampo antes do saca-rolha e a curva da saída também abriram',
       'Portais do Dragão no primeiro hover: passe por dentro para acender o arco e ganhar um empurrão de turbo (e um fogo de artifício em cima do portal)',

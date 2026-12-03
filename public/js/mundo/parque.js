@@ -5,7 +5,7 @@
 //  * os dois ATALHOS DE SALTO (def.skycuts): rampa na beira da pista -> ponte vermelha sobre o lago de carpas /
 //    passarela sobre o jardim zen. Quem pula com embalo e reto cai no deque; quem pula fraco cai na água/areia;
 //  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, parede da curva e o Túnel do Dragão
-//    (anéis vermelhos em volta do saca-rolha), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
+//    (anéis vermelhos em volta da onda do 2º hover), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
 //  * cenário: portais torii sobre a pista, lanternas de papel (fileiras, cordões sobre a pista e no guarda-corpo do hover),
 //    pagodes, cerejeiras, bambus, roda-gigante, barraquinhas, lanternas de pedra, bandeiras nobori, koinobori, guarda-sóis
 //    de papel, carpas no lago e pétalas caindo. Cores quentes, sem exagero.
@@ -160,17 +160,17 @@
         const cap = new THREE.Mesh(geo, M.gold); cap.position.set(x, top - 0.4, z); cap.scale.set(r * 1.25, 0.8, r * 1.25); add(cap); };
       for (let i = 0; i < N; i += 11) { if (!elevated(i)) continue;
         if (WP && WP.active(i)) {
-          const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && z.kind === 'roll') continue;   // saca-rolha: quem segura são os anéis do túnel
+          const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && z.tunnel) continue;   // túnel: quem segura são os anéis
           wp.copy(side(i, 0, roadY(i) - 1.9)); WP.mapNode(i, wp); if (wp.y > 2) pillar(wp.x, wp.z, wp.y, 1.6);
         } else { const y = roadY(i) - 1.9; if (y > 0.6) [-1, 1].forEach(sd => { const p = side(i, sd * (W - 4), 0); pillar(p.x, p.z, y, 1.15); }); } } }
 
     // ======================================================================
-    // TÚNEL DO DRAGÃO (anéis vermelhos em volta do saca-rolha) e pilares-pula-pula
+    // TÚNEL DO DRAGÃO (anéis vermelhos em volta da onda do 2º hover) e pilares-pula-pula
     // ======================================================================
-    if (WP) WP.zones.filter(z => z.kind === 'roll').forEach(z => {
-      const RR = Math.hypot(z.R, W + CB) + 2.2, ring = new THREE.TorusGeometry(RR, 1.0, 8, LO ? 40 : 64), ringG = new THREE.TorusGeometry(RR + 0.9, 0.35, 6, LO ? 40 : 64), leg = new THREE.CylinderGeometry(0.9, 1.1, 1, 8);
+    if (WP) WP.zones.filter(z => z.tunnel).forEach(z => {
+      const RR = z.tunR, ring = new THREE.TorusGeometry(RR, 1.0, 8, LO ? 40 : 64), ringG = new THREE.TorusGeometry(RR + 0.9, 0.35, 6, LO ? 40 : 64), leg = new THREE.CylinderGeometry(0.9, 1.1, 1, 8);
       const nR = Math.max(4, Math.round((z.b - z.a + 16) / 11)), stR = (z.b - z.a + 16) / (nR - 1);
-      for (let n = 0; n < nR; n++) { const i = Math.round(z.a - 8 + n * stR), k = wrapI(i), c = V3(S[k].x, roadY(k) + z.R, S[k].z), th = Math.atan2(T[k].x, T[k].z);
+      for (let n = 0; n < nR; n++) { const i = Math.round(z.a - 8 + n * stR), k = wrapI(i), c = V3(S[k].x, roadY(k) + z.tunY, S[k].z), th = Math.atan2(T[k].x, T[k].z);
         const g = new THREE.Group(); g.position.copy(c); g.rotation.y = th; add(g);
         const r = new THREE.Mesh(ring, M.red); r.castShadow = true; g.add(r); g.add(new THREE.Mesh(ringG, M.gold));
         lanternAt(c.x, c.y + RR - 2.6, c.z, 1.6, true);

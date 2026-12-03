@@ -409,7 +409,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     tr.busy = [];   // trechos sem adereços (props.js)
     // ---------- trechos em que a pista GIRA (def.warp: parede / saca-rolha; js/mundo/warp.js) ----------
     // A física continua plana; o asfalto desses trechos é desenhado girado e o main.js gira karts/itens/câmera ao desenhar.
-    tr.warp = window.Warp && def.warp ? Warp.create(tr, def) : null;
+    tr.CB = CB; tr.warp = window.Warp && def.warp ? Warp.create(tr, def) : null;
     if (tr.warp) { tr.hoverAt = i => tr.warp.hoverAt(i); tr.warp.zones.forEach(z => tr.busy.push([z.a - 12, z.b + 12])); }
     const nearTrack = (p, m) => { for (let i = 0; i < N; i += 3) if (Math.hypot(S[i].x - p.x, S[i].z - p.z) < m) return true; return false; };
     const inside = (x, z) => { let c = false; for (let i = 0, j = N - 1; i < N; j = i++) { const a = S[i], b = S[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
