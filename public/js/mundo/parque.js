@@ -39,7 +39,7 @@
     const M = {
       red: lam(C.red), redDark: lam(C.redDark), gold: new THREE.MeshPhongMaterial({ color: C.gold, shininess: 60, specular: 0x6a5020 }), ink: lam(C.ink), wood: lam(C.wood),
       stone: lam(C.stone), tile: lam(C.tile), plaster: lam(C.plaster), vcol: lam(0xffffff, { vertexColors: true }),
-      plank: lam(0xffffff, { map: TX.get('wood', 1, 1) }), sand: lam(0xffffff, { map: TX.get('sand', 8, 8) }),
+      plank: lam(0xbdb8c4, { map: TX.get('wood', 1, 1) }), sand: lam(0xffffff, { map: TX.get('sand', 8, 8) }),
       glow: new THREE.MeshBasicMaterial({ color: 0xffb04a }), glowSoft: new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.85 }),
       lantern: lam(0xe2492f, { emissive: 0xff7a2a, emissiveIntensity: 0.25 })
     };
@@ -69,18 +69,22 @@
         if (s0 >= 0 && s1 < 0 && !clear) s1 = s - step;
         if (s1 >= 0 && q.d <= W + CB - 2) { sE = s; break; } }
       if (s0 < 0 || s1 < 0 || sE < 0) { console.warn('[parque] atalho ' + sc.ramp + ' sem espaço', s0, s1, sE); return null; }
+      s0 = Math.max(s0, sc.start || 0);   // deque mais longe da rampa = salto mais exigente
       const endI = near(o.x + dir.x * sE, o.z + dir.z * sE).i, Hd = sc.H || 5.5, arch = sc.kind === 'bridge' ? 1.4 : 0.5, yEnd = roadY(endI);
       const hAtS = s => s < s0 || s > sE ? null : s <= s1 ? Hd + arch * Math.sin(Math.PI * (s - s0) / Math.max(1, s1 - s0)) : Hd + (yEnd - Hd) * sstep((s - s1) / (sE - s1));
-      const cx = o.x + dir.x * (s0 + s1) / 2, cz = o.z + dir.z * (s0 + s1) / 2;
-      // lago/jardim: elipse centrada no deque, encolhida até ficar longe do asfalto
-      let ea = (s1 - s0) / 2 + 16, eb = 30;
-      const ok = () => { for (let k = 0; k < 48; k++) { const a = k / 48 * 6.283, x = cx + dir.x * Math.cos(a) * ea + per.x * Math.sin(a) * eb, z = cz + dir.z * Math.cos(a) * ea + per.z * Math.sin(a) * eb; if (distTrack(x, z) < W + CB + 5) return false; } return true; };
-      for (let it = 0; it < 40 && !ok(); it++) { ea *= 0.95; eb *= 0.95; }
+      // lago/jardim: elipse ao longo do deque que começa ANTES dele (quem pula fraco bate na cabeceira e cai na água/areia).
+      // Afina (eb) e encurta as pontas (sA/sB) até a borda ficar longe do asfalto
+      let sA = s0 - 26, sB = s1 + 6, eb = 30, cx = 0, cz = 0, ea = 0;
+      const place = () => { ea = (sB - sA) / 2; cx = o.x + dir.x * (sA + sB) / 2; cz = o.z + dir.z * (sA + sB) / 2; };
+      const bad = () => { let f = 0; for (let k = 0; k < 64; k++) { const a = k / 64 * 6.283, x = cx + dir.x * Math.cos(a) * ea + per.x * Math.sin(a) * eb, z = cz + dir.z * Math.cos(a) * ea + per.z * Math.sin(a) * eb;
+        if (distTrack(x, z) < W + CB + 5) f |= Math.cos(a) < -0.3 ? 1 : Math.cos(a) > 0.3 ? 2 : 4; } return f; };
+      place();
+      for (let it = 0, f; it < 80 && (f = bad()); it++) { if (f & 4 || eb > 18) eb = Math.max(hw + 6, eb * 0.94); if (f & 1) sA = Math.min(s0 - 4, sA + 2); if (f & 2) sB = Math.max(s1 - 10, sB - 2); place(); }
       const cut = { sc, kind: sc.kind, ri, o, dir, per, hw, s0, s1, sE, hAtS, cx, cz, ea, eb,
         box: (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; [[0, -40], [0, 40], [sE, -40], [sE, 40]].forEach(([s, l]) => { const x = o.x + dir.x * s + per.x * l, z = o.z + dir.z * s + per.z * l; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return [x0, x1, z0, z1]; })() };
       cut.local = (x, z) => { const dx = x - o.x, dz = z - o.z; return [dx * dir.x + dz * dir.z, dx * per.x + dz * per.z]; };
       cut.ell = (x, z) => { const dx = x - cx, dz = z - cz, a = (dx * dir.x + dz * dir.z) / ea, b = (dx * per.x + dz * per.z) / eb; return Math.sqrt(a * a + b * b); };
-      console.info('[parque] atalho ' + sc.kind + ': deque ' + s0 + '–' + s1 + ' m, volta à pista em ' + sE + ' m (nó ' + endI + ')');
+      console.info('[parque] atalho ' + sc.kind + ': deque ' + s0 + '–' + s1 + ' m, volta à pista em ' + sE + ' m (nó ' + endI + '); lago ' + sA + '–' + sB + ' m x ' + (2 * eb).toFixed(0) + ' m');
       reserve(cx, cz, Math.max(ea, eb) + 6);
       return cut;
     }).filter(Boolean);
@@ -239,20 +243,20 @@
       for (let s = c.s0 + 3; s <= c.sE - 4; s += 9) { const h = c.hAtS(s); if (h < 1) continue; [-1, 1].forEach(sd => { const p = P(s, sd * (hw - 0.8), 0); const m = new THREE.Mesh(pil, bridge ? M.redDark : M.wood); m.position.set(p.x, (h - 0.9 - 1) / 2, p.z); m.scale.set(1, h + 0.1, 1); add(m); }); }
       // lanternas de pedra na entrada do deque e um pequeno torii na passarela
       [-1, 1].forEach(sd => { stoneLantern(P(c.s0 - 6, sd * (hw + 4), 0)); stoneLantern(P(c.s1 + 2, sd * (hw + 4), 0)); });
-      if (!bridge) { const g = new THREE.Group(), mid = (c.s0 + c.s1) / 2, h = c.hAtS(mid); g.position.copy(P(mid, 0, h)); g.rotation.y = Math.atan2(c.dir.x, c.dir.z) + Math.PI / 2;
+      if (!bridge) { const g = new THREE.Group(), mid = (c.s0 + c.s1) / 2, h = c.hAtS(mid); g.position.copy(P(mid, 0, h)); g.rotation.y = Math.atan2(c.dir.x, c.dir.z);
         const pg = new THREE.CylinderGeometry(0.4, 0.45, 7, 10); [-1, 1].forEach(sd => { const m = new THREE.Mesh(pg, M.red); m.position.set(sd * (hw + 1), 3.5, 0); g.add(m); });
         const tb = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 5, 0.6, 1.1), M.ink); tb.position.y = 7.3; g.add(tb); const tb2 = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 3, 0.4, 0.7), M.red); tb2.position.y = 6.2; g.add(tb2); add(g); }
       // lago (água + borda de pedra + vitórias-régias + carpas) ou jardim zen (areia rastelada + pedras)
       if (bridge) {
-        const wg = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), wm = new THREE.MeshPhongMaterial({ color: C.water, shininess: 90, specular: 0x8fb8b0, transparent: true, opacity: 0.88 });
-        wm.userData.noToon = true; const w = new THREE.Mesh(wg, wm); w.position.set(c.cx, -0.12, c.cz); w.scale.set(c.ea, 1, c.eb); w.rotation.y = Math.atan2(c.dir.z, c.dir.x) * -1; w.receiveShadow = true; add(w);
+        const wg = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), wm = new THREE.MeshPhongMaterial({ color: C.water, shininess: 90, specular: 0x8fb8b0, transparent: true, opacity: 0.8, depthWrite: false });
+        wm.userData.noToon = true; const w = new THREE.Mesh(wg, wm); w.position.set(c.cx, 0.09, c.cz); w.scale.set(c.ea, 1, c.eb); w.rotation.y = Math.atan2(c.dir.z, c.dir.x) * -1; w.receiveShadow = true; add(w);
         const bed = new THREE.Mesh(wg, lam(0x2a4a40)); bed.position.set(c.cx, -POND_D + 0.05, c.cz); bed.scale.set(c.ea, 1, c.eb); bed.rotation.y = w.rotation.y; add(bed);
         const rock = new THREE.DodecahedronGeometry(1, 0);
         for (let k = 0; k < 64; k++) { const a = k / 64 * 6.283, rr = 1.02 + rnd() * 0.05, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
           const m = new THREE.Mesh(rock, M.stone); m.position.set(x, 0.1, z); m.scale.set(1.2 + rnd() * 1.4, 0.6 + rnd() * 0.6, 1.2 + rnd() * 1.4); m.rotation.y = rnd() * 6; add(m); }
         const pad = new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), padM = lam(0x5f8f3c);
         for (let k = 0; k < 26; k++) { const a = rnd() * 6.283, rr = 0.3 + rnd() * 0.6, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
-          if (Math.abs(c.local(x, z)[1]) < hw + 2) continue; const m = new THREE.Mesh(pad, padM); m.position.set(x, -0.08, z); m.scale.setScalar(0.7 + rnd() * 0.8); add(m); }
+          if (Math.abs(c.local(x, z)[1]) < hw + 2) continue; const m = new THREE.Mesh(pad, padM); m.position.set(x, 0.13, z); m.scale.setScalar(0.7 + rnd() * 0.8); add(m); }
         // carpas: nadam em círculos devagar
         const koiG = mergeColored([{ g: new THREE.SphereGeometry(0.35, 8, 6), col: 0xffffff, m: M4(0, 0, 0, 0, 0, 0, 1, 0.55, 2.4) }, { g: new THREE.ConeGeometry(0.3, 0.6, 6), col: 0xffffff, m: M4(0, 0, -0.95, -Math.PI / 2, 0, 0) }]);
         const koi = new THREE.InstancedMesh(koiG, lam(0xffffff, { vertexColors: true }), 14), kd = new THREE.Object3D(), kcol = [0xff7a2a, 0xf4f0e8, 0xffb03a, 0xe6452a]; koi.userData.dynamic = true;
@@ -260,16 +264,16 @@
         add(koi);
         tr.animated.push((t, dt) => { fish.forEach((f, k) => { f.a += f.sp * dt; const x = c.cx + c.dir.x * Math.cos(f.a) * c.ea * f.r + c.per.x * Math.sin(f.a) * c.eb * f.r, z = c.cz + c.dir.z * Math.cos(f.a) * c.ea * f.r + c.per.z * Math.sin(f.a) * c.eb * f.r;
           const dx = -c.dir.x * Math.sin(f.a) * c.ea + c.per.x * Math.cos(f.a) * c.eb, dz = -c.dir.z * Math.sin(f.a) * c.ea + c.per.z * Math.cos(f.a) * c.eb, sg = Math.sign(f.sp);
-          kd.position.set(x, -0.35, z); kd.rotation.set(0, Math.atan2(dx * sg, dz * sg) + Math.sin(t * 6 + f.ph) * 0.15, 0); kd.updateMatrix(); koi.setMatrixAt(k, kd.matrix); }); koi.instanceMatrix.needsUpdate = true; });
+          kd.position.set(x, 0.04, z); kd.rotation.set(0, Math.atan2(dx * sg, dz * sg) + Math.sin(t * 6 + f.ph) * 0.15, 0); kd.updateMatrix(); koi.setMatrixAt(k, kd.matrix); }); koi.instanceMatrix.needsUpdate = true; });
         tr.minimap.push({ type: 'pond', poly: Array.from({ length: 40 }, (_, k) => { const a = k / 40 * 6.283; return [c.cx + c.dir.x * Math.cos(a) * c.ea + c.per.x * Math.sin(a) * c.eb, c.cz + c.dir.z * Math.cos(a) * c.ea + c.per.z * Math.sin(a) * c.eb]; }) });
       } else {
-        const sg = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), sand = new THREE.Mesh(sg, M.sand); sand.position.set(c.cx, 0.04, c.cz); sand.scale.set(c.ea, 1, c.eb); sand.rotation.y = -Math.atan2(c.dir.z, c.dir.x); sand.receiveShadow = true; add(sand);
+        const sg = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), sand = new THREE.Mesh(sg, M.sand); sand.position.set(c.cx, 0.12, c.cz); sand.scale.set(c.ea, 1, c.eb); sand.rotation.y = -Math.atan2(c.dir.z, c.dir.x); sand.receiveShadow = true; add(sand);
         // anéis rastelados em volta das pedras
         const rockG = new THREE.DodecahedronGeometry(1, 1), ringG = new THREE.RingGeometry(1, 1.12, 32).rotateX(-Math.PI / 2), lineM = lam(0xd3bd96);
         for (let k = 0; k < 7; k++) { const a = rnd() * 6.283, rr = 0.25 + rnd() * 0.55, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
           if (Math.abs(c.local(x, z)[1]) < hw + 3) continue; const s = 1.4 + rnd() * 1.8;
           const m = new THREE.Mesh(rockG, lam(0x8d8a86)); m.position.set(x, s * 0.35, z); m.scale.set(s, s * 0.8, s * 1.1); m.rotation.y = rnd() * 6; m.castShadow = true; add(m); tr.obstacles.push({ x, z, r: s * 0.9 });
-          for (let q = 1; q <= 3; q++) { const r = new THREE.Mesh(ringG, lineM); r.position.set(x, 0.06, z); r.scale.setScalar(s * (1 + q * 0.7)); add(r); } }
+          for (let q = 1; q <= 3; q++) { const r = new THREE.Mesh(ringG, lineM); r.position.set(x, 0.16, z); r.scale.setScalar(s * (1 + q * 0.7)); add(r); } }
       }
     });
     // lanterna de pedra (tōrō)

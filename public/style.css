@@ -494,7 +494,7 @@ body.cursorIdle, body.cursorIdle * { cursor: none !important; }
 @media (max-width: 560px) { .slider, .setRow { grid-template-columns: 1fr; gap: 6px; } .slider { grid-template-columns: 1fr 48px; } .slider span { grid-column: span 2; } }
 #setBtn.icon { padding-left: 10px; padding-right: 10px; }
 /* opções do menu de configurações: botões compactos lado a lado */
-#setTabs { grid-template-columns: 1fr 1fr; }
+#setTabs { grid-template-columns: 1fr 1fr 1fr; }
 .setRow .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .setRow .seg button { flex: 1 1 auto; padding: 7px 10px; font: 800 14px var(--ui); box-shadow: 0 3px 0 var(--ink); }
 .setRow .seg button.on { box-shadow: 0 3px 0 var(--ink), 0 0 0 3px var(--select); }
@@ -1260,6 +1260,7 @@ body:has(> .modal:not([hidden])) #menu .utilDock { opacity: 0; pointer-events: n
 #setTabs .ic > * { display: none !important; }
 #setTabs [data-v="vol"] .ic { background-image: url("assets/ui/som.svg?v=202611041000"); }
 #setTabs [data-v="gfx"] .ic { background-image: url("assets/ui/graficos.svg?v=202611041000"); }
+#setTabs [data-v="ctl"] .ic { background-image: url("assets/ui/controles.svg?v=202612030100"); }
 
 /* configurações: barra de volume numa cor só (vermelho da logo) e a bolinha sem cortar nas bordas do painel */
 .slider { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 48px; min-width: 0; }

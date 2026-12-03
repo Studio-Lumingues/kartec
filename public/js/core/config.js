@@ -212,9 +212,9 @@ window.CFG = {
       bumpers: [[300, 7], [318, -8], [334, 4], [518, -6], [534, 7], [550, -2]],
       pads: [[100, 6], [430, -5], [610, 0], [730, 6]],
       // rampas dos atalhos (na beira da pista, mira reta): quem pula com embalo cai na ponte/passarela; quem pula fraco cai no lago/areia
-      ramps: [[157, -13, 9, 14, 2.6], [662, 13, 9, 14, 2.6]],
+      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [662, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
       // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
-      skycuts: [{ ramp: 0, kind: 'bridge', H: 5.5, hw: 6 }, { ramp: 1, kind: 'walk', H: 5.5, hw: 6 }],
+      skycuts: [{ ramp: 0, kind: 'bridge', H: 6.6, hw: 6 }, { ramp: 1, kind: 'walk', H: 6.6, hw: 6, start: 64 }],
       itemRows: 5,
       sky: { fog: 0xf3d2b0 }, fogFar: 1400
     }

@@ -1038,7 +1038,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     // RAMPAS DE TURBO: as rampas (def.ramps) continuam lá, mas o topo é o painel de LEDs e passar por cima dá o
     // turbo (ver "rampas de salto" abaixo). As plataformas que ficavam logo depois de uma rampa (até o fim da cunha
     // + 60 m) saem, para não ficar dois boosts colados.
-    const padList = (() => { const sgM = L.length / N, rs = (def.ramps || []).map(([i, o, w, len]) => ({ i, o, len: len || 0 }));
+    const padList = (() => { const sgM = L.length / N, rs = (def.ramps || []).filter(r => r[5] !== 'salto').map(([i, o, w, len]) => ({ i, o, len: len || 0 }));
       const after = pi => rs.some(r => { const d = (((pi - r.i) % N) + N) % N; return d * sgM <= r.len + 60; });
       const kept = (def.pads || []).filter(([pi]) => !after(pi));
       if (rs.length) console.info('[boost] ' + rs.length + ' rampa(s) de turbo; ' + ((def.pads || []).length - kept.length) + ' boost(s) logo depois de rampa removido(s)');
@@ -1071,7 +1071,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     const rampSideM = new THREE.MeshLambertMaterial({ color: 0x9aa3b8, map: TX.get('stripes', 1, 1), side: THREE.DoubleSide });
     const rampLipM = new THREE.MeshBasicMaterial({ color: 0xffe27a }); rampLipM.userData.unique = true;
     const segM = L.length / N;
-    def.ramps.forEach(([i, o, w, len, h]) => {
+    def.ramps.forEach(([i, o, w, len, h, kind]) => {   // kind 'salto': rampa de salto comum (sem turbo), usada nos atalhos do Parque Sakura
       const c = side(i, o, 0), fx = T[i].x, fz = T[i].z, th = Math.atan2(fx, fz);
       w = w || 2 * W; const hw = w / 2, base = hAt(i), grade = (hAt(i + len / segM) - base) / len;
       const geo = (P, F, UV) => { const g = new THREE.BufferGeometry(), pos = [], uv = [];
@@ -1085,7 +1085,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       const lip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.16, 0.4), rampLipM); lip.position.set(0, h + grade * len + 0.02, len - 0.2); lip.rotation.x = -Math.atan(h / len + grade);
       [top, sides].forEach(m => { m.castShadow = true; m.receiveShadow = true; grp.add(m); }); grp.add(lip); add(grp);
       // RAMPA DE TURBO: o topo vira o mesmo painel de LEDs das plataformas (material próprio só para o tamanho da grade)
-      { top.visible = false;
+      if (kind !== 'salto') { top.visible = false;
         const rU = {}; Object.keys(padU).forEach(k => { rU[k] = padU[k]; });
         rU.uSize = { value: new THREE.Vector3(w, PAD_H, len) }; rU.uCols = { value: Math.max(8, Math.round(PB.COLS * w / PAD_W)) };
         const rM = padM.clone(); rM.uniforms = rU; rM.userData.unique = true;
