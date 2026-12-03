@@ -11,7 +11,16 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: hover consertado, subidas e mais lanternas', items: [
+    { at: 'auto', title: 'Parque Sakura: subida do dragão, castelo, templo e cidade', items: [
+      'O primeiro hover virou uma curva enorme de 150° que abre para fora e sobe pela parede numa subida exponencial (cada vez mais íngreme) até 40 m, com uma descida longa depois',
+      'No hover a subida pesa menos (o kart flutua): dá para subir embalado',
+      'Castelo com fosso e ponte vermelha no meio do circuito e templo com portão, sino, incenso e caminho de lanternas',
+      'Vila de casinhas japonesas com janelas de papel que acendem à noite, e prédios com beirais em cada andar e janelas iluminadas',
+      'Floresta de bambu: uma reta inteira vira um corredor de bambu, e há bosques grandes pelo mapa',
+      'Público de kimono na beira da pista, que pula quando os karts passam, e garças voando em bando',
+      'Lanternas, árvores e casas não somem mais quando a câmera vira'
+    ] },
+    { at: '2026-12-03T07:08:44-03:00', title: 'Parque Sakura: hover consertado, subidas e mais lanternas', items: [
       'Hover: acabou o puxão para o lado na parede da curva. A inclinação da pista faz a parte da curva que não aparece na tela, como numa curva compensada',
       'Hover: a câmera gira junto com o kart sem atraso no saca-rolha (a tela não fica mais torta)',
       'A parede e o Túnel do Dragão agora sobem e descem: duas lombadas na parede e uma subida até 20 m antes do saca-rolha',

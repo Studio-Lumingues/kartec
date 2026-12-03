@@ -508,7 +508,9 @@
       this.wheelT = Math.max(0, Math.min(1, (this.wheelT || 0) + (wantW ? dt * 2.2 : -dt * 3.2)));
       // relevo: na subida a velocidade máxima cai (12% -> ~-26%) e na descida sobe um pouco; quem chega embalado
       // (turbo, mini-turbo) perde a sobra aos poucos -> as subidas íngremes pedem impulso
-      const slopeK = tr.vert && !off ? Math.max(0.6, Math.min(1, 1 - (P.SLOPE_TOP || 0) * (this.slope || 0))) : 1;   // na descida não há teto fixo: a gravidade embala
+      // hover (flutuando, "magnético"): a subida pesa menos da metade -> a subida exponencial do 1º hover não vira uma rastejada
+      const slp = (this.slope || 0) * ((this.slope || 0) > 0 && this.hoverT > 0.5 ? 0.45 : 1);
+      const slopeK = tr.vert && !off ? Math.max(0.6, Math.min(1, 1 - (P.SLOPE_TOP || 0) * slp)) : 1;   // na descida não há teto fixo: a gravidade embala
       const MAXE = P.MAX * (1 + 0.012 * this.coins) * (this.topScale || 1) * (this.wheelT > 0.9 ? 1.06 : 1) * slopeK;
       const maxF = off ? P.MAX * (dirt ? 0.9 : 0.38) : P.MAX;
       // FÍSICA DE EMBALO: o motor só empurra até a velocidade máxima (o empurrão some suavemente perto dela). Acima disso
@@ -520,7 +522,7 @@
         else if (down) this.speed -= (this.speed > 0 ? P.BRAKE * grip : P.ACC * 0.7) * dt;   // molhado: freia menos (distância maior)
         else this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), (off && !dirt ? 18 : P.ACC * (0.06 + 0.1 * Math.min(1, Math.abs(this.speed) / P.MAX))) * dt);   // solto: rolamento + ar (rodando solto na descida o kart ainda ganha velocidade)
         if (off && this.speed > maxF) this.speed -= (this.speed - maxF) * Math.min(1, 3 * dt);
-        if (tr.vert && !off) this.speed -= (P.SLOPE_ACC || 0) * (this.slope || 0) * dt;   // gravidade na rampa
+        if (tr.vert && !off) this.speed -= (P.SLOPE_ACC || 0) * slp * dt;   // gravidade na rampa
         if (grip0 <= 0.6) this.speed -= this.speed * 0.1 * dt;              // poça / canal: arrasto da água
       }
       // turbo (dinossauro, plataforma, mini-turbo): força que SOMA aceleração, até 1,5x a máxima; dá para passar disso com o

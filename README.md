@@ -252,14 +252,15 @@ Antes de cada corrida você escolhe as regras:
 <div align="center">
 <img src="docs/manual/parque-sakura-ponte.jpg" alt="Parque Sakura: ponte do lago de carpas" width="90%">
 
-<i>Parque temático com cerejeiras, pagodes, portais torii, lanternas de papel e roda-gigante, em tons quentes de fim de tarde.</i>
+<i>Parque temático com cerejeiras, pagodes, castelo, templo, portais torii, lanternas de papel e roda-gigante, em tons quentes de fim de tarde.</i>
 </div>
 
 <br>
 
 - 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). Ele **sobe pela parede** da curva grande e dá uma **volta inteira** no saca-rolha do **Túnel do Dragão**. A câmera gira junto com você, e a inclinação da pista ajuda a fazer a curva: é só seguir o que aparece na tela.
-- ⛰️ **Sobe e desce:** a parede tem duas lombadas e o Túnel do Dragão sobe até 20 m de altura. Nas subidas o kart perde um pouco de velocidade; nas descidas, embala.
+- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150° em que o kart sobe pela parede numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. O Túnel do Dragão também sobe até 20 m.
 - 🏮 **Clima de festival:** cordões de lanternas atravessando a pista, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
+- 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu), **público** que pula quando os karts passam e **garças** voando.
 - 💥 **Batida que dá turbo:** no hover, bater em outro kart ou nos **pilares dourados** da pista dá um turbo na hora (e uma girada).
 - 🤫 **Dois atalhos difíceis:** duas **rampas** na beira da pista lançam o kart para a **ponte vermelha do lago de carpas** e para a **passarela do jardim zen**. Para pousar, chegue **reto e no embalo** (quase na velocidade máxima). Pulo fraco cai na água ou na areia!
 
