@@ -880,7 +880,9 @@
       this.paused = false;
       this.state = 'podium'; UI.screen('podium'); UI.podium(Object.assign({ rows, cup: !!cup }, cup && typeof cup === 'object' ? cup : {})); UI.Fairy.hide(); Cine.hide(true); Env.hideFlare(); $('signal').hidden = true;
       // os karts da corrida vão inteiros para o pódio (mesmos modelos e shaders já compilados: sem travada)
-      Podium.start(rows.map(r => ({ name: r.name, color: r.color, spec: r.spec, player: r.player, model: r.kart ? this.handOff(r.kart) : null })));
+      // pódio com o tema da pista (Parque Sakura = festival japonês com fogos e dragão)
+      const td = CFG.TRACKS[this.curTrack];
+      Podium.start(rows.map(r => ({ name: r.name, color: r.color, spec: r.spec, player: r.player, model: r.kart ? this.handOff(r.kart) : null })), td && td.id);
       this.dispose();
     },
 

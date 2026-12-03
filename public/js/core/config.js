@@ -203,22 +203,24 @@ window.CFG = {
       // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
       desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a parede, gire no Túnel do Dragão e salte para os atalhos.',
-      // N: mesmo espaçamento de ~3,9 m por nó (a curva grande do 1º hover acrescentou 52 nós: tudo depois dela é +52)
-      W: 20, N: 822, startIdx: 30, time: 0.6, warm: 1,
-      // 1º hover: [S 6.9, R 140/50, S 30, L 95/150, S 356] = abre para fora e faz uma curva de 150° (chega no mesmo ponto e rumo de antes)
-      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',70,60],['S',6.9],['R',140,50],['S',30],['L',95,150],['S',355.95],['R',90,70],['S',90],['L',70,140],['S',40],['S',300],['L',110,90],['S',42.7],['R',80,80],['S',45],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
+      // N: mesmo espaçamento de ~3,9 m por nó (curvas abertas dos hovers: +47 nós em relação à versão anterior)
+      W: 20, N: 869, startIdx: 30, time: 0.6, warm: 1,
+      // curvas ABERTAS nos hovers: a entrada do 1º hover é uma reta de 70 m (a pista gira na reta, não no meio de uma curva para o
+      // outro lado) e a curva de 150° tem raio 125 m; o grampo antes do saca-rolha e a curva da saída também abriram
+      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',100,110],['S',70],['L',125,150],['S',301.48],['R',100,70],['S',90],['L',85,140],['S',40],['S',300],['L',120,90],['S',42.7],['R',80,80],['S',109.21],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
       // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão):
       //  * 1º hover: rampa até 10 m e, na curva de 150°, SUBIDA EXPONENCIAL 10 -> 38 m (cada vez mais íngreme), topo a 40 m e
       //    descida longa na reta. (girada, a pista desce até ~8 m abaixo do asfalto: por isso o giro só começa acima de 10 m)
       //  * Túnel do Dragão: sobe até 20 m antes de descer para o parque
-      elev: [[0,0],[120,0],[246,0],[270,10],[278,10.9],[286,12.1],[294,13.5],[302,15.2],[310,17.2],[318,19.7],[326,22.8],[334,26.5],[342,31],[352,38],[362,40],[378,35],[396,25],[414,14],[430,5],[442,0],[518,0],[546,10],[564,13],[588,20],[614,14],[648,0],[752,0],[821,0]],
+      elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[394,37],[412,27],[430,15],[446,5],[460,0],[540,0],[566,10],[586,13],[608,20],[632,14],[668,0],[799,0],[868,0]],
       // pista que gira: a/b = nós; roll = graus (80 = parede; 360 = saca-rolha); R = altura do eixo do giro (m); ease = nós da entrada/saída
-      warp: [{ a: 276, b: 368, roll: 72, R: 34, ease: 18, kind: 'wall' }, { a: 554, b: 616, roll: 360, R: 24, kind: 'roll' }],
+      // (entradas LONGAS: ~140 m para deitar a pista na parede; o saca-rolha acelera e freia o giro suavemente)
+      warp: [{ a: 270, b: 396, roll: 72, R: 34, ease: 36, kind: 'wall' }, { a: 572, b: 642, roll: 360, R: 24, ease: 0.3, kind: 'roll' }],
       // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
-      bumpers: [[306, 7], [324, -8], [342, 4], [570, -6], [586, 7], [602, -2]],
-      pads: [[100, 6], [482, -5], [662, 0], [782, 6]],
+      bumpers: [[320, 7], [344, -8], [367, 4], [596, -6], [612, 7], [628, -2]],
+      pads: [[100, 6], [499, -5], [692, 0], [829, 6]],
       // rampas dos atalhos (na beira da pista, mira reta): quem pula com embalo cai na ponte/passarela; quem pula fraco cai no lago/areia
-      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [714, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
+      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [761, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
       // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
       skycuts: [{ ramp: 0, kind: 'bridge', H: 6.6, hw: 6 }, { ramp: 1, kind: 'walk', H: 6.6, hw: 6, start: 64 }],
       itemRows: 5,

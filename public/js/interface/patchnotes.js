@@ -11,7 +11,16 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: subida do dragão, castelo, templo e cidade', items: [
+    { at: 'auto', title: 'Parque Sakura: hover suave, dragões, fogos e pódio do festival', items: [
+      'Entrada e saída do hover bem mais suaves: a pista começa a deitar numa reta e leva quase o dobro do caminho para girar, sem tranco. No saca-rolha o giro acelera e freia aos poucos',
+      'Curvas mais abertas nos hovers: a curva de 150° ficou com raio maior, e o grampo antes do saca-rolha e a curva da saída também abriram',
+      'Portais do Dragão no primeiro hover: passe por dentro para acender o arco e ganhar um empurrão de turbo (e um fogo de artifício em cima do portal)',
+      'Dragões de festival voando por cima da curva grande e um dragão de jade serpenteando por cima do Túnel do Dragão, cujos anéis acendem quando você passa. À noite eles brilham como lanternas',
+      'Balões-lanterna gigantes dos dois lados das pistas de hover e lanternas do céu subindo do parque',
+      'Fogos de artifício: flores de cerejeira, crisântemos, salgueiros dourados e anéis. Mais fogos à noite, uma salva a cada volta, mais na última volta e uma chuva de fogos quando você cruza a chegada',
+      'Pódio próprio do Parque Sakura: torii vermelho em volta do telão, cerejeiras, cordões de lanternas, braseiros, um dragão dando voltas por cima do palco, pétalas caindo e fogos'
+    ] },
+    { at: '2026-12-03T09:47:12-03:00', title: 'Parque Sakura: subida do dragão, castelo, templo e cidade', items: [
       'O primeiro hover virou uma curva enorme de 150° que abre para fora e sobe pela parede numa subida exponencial (cada vez mais íngreme) até 40 m, com uma descida longa depois',
       'No hover a subida pesa menos (o kart flutua): dá para subir embalado',
       'Castelo com fosso e ponte vermelha no meio do circuito e templo com portão, sino, incenso e caminho de lanternas',

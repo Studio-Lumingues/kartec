@@ -257,8 +257,11 @@ Antes de cada corrida você escolhe as regras:
 
 <br>
 
-- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). Ele **sobe pela parede** da curva grande e dá uma **volta inteira** no saca-rolha do **Túnel do Dragão**. A câmera gira junto com você, e a inclinação da pista ajuda a fazer a curva: é só seguir o que aparece na tela.
+- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). Ele **sobe pela parede** da curva grande e dá uma **volta inteira** no saca-rolha do **Túnel do Dragão**. A pista começa a girar numa reta e gira aos poucos, a câmera gira junto com você, e a inclinação da pista ajuda a fazer a curva: é só seguir o que aparece na tela.
 - ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150° em que o kart sobe pela parede numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. O Túnel do Dragão também sobe até 20 m.
+- 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. No Túnel do Dragão os anéis acendem quando você passa.
+- 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um dragão de jade serpenteia por cima do Túnel do Dragão (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
+- 🏆 **Pódio do festival:** terminando no Parque Sakura, a premiação é num palco de festival japonês com torii, cerejeiras, lanternas, um dragão por cima do palco e fogos.
 - 🏮 **Clima de festival:** cordões de lanternas atravessando a pista, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
 - 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu), **público** que pula quando os karts passam e **garças** voando.
 - 💥 **Batida que dá turbo:** no hover, bater em outro kart ou nos **pilares dourados** da pista dá um turbo na hora (e uma girada).
