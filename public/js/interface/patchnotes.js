@@ -11,7 +11,15 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Pista nova: Parque Sakura, e direção mais suave', items: [
+    { at: 'auto', title: 'Parque Sakura: hover consertado, subidas e mais lanternas', items: [
+      'Hover: acabou o puxão para o lado na parede da curva. A inclinação da pista faz a parte da curva que não aparece na tela, como numa curva compensada',
+      'Hover: a câmera gira junto com o kart sem atraso no saca-rolha (a tela não fica mais torta)',
+      'A parede e o Túnel do Dragão agora sobem e descem: duas lombadas na parede e uma subida até 20 m antes do saca-rolha',
+      'Portais torii virados do jeito certo (a viga atravessa a pista) e em menor número; menos anéis no Túnel do Dragão e menos pilares no elevado',
+      'Muito mais lanternas: cordões atravessando a pista, lanternas brancas e vermelhas e lanternas no guarda-corpo do hover',
+      'Mais clima de festival: bandeiras nobori, koinobori (carpas de pano) balançando ao vento, guarda-sóis de papel com bancos de chá, mais barraquinhas e lanternas de pedra, e pétalas de cerejeira caindo'
+    ] },
+    { at: '2026-12-03T06:35:46-03:00', title: 'Pista nova: Parque Sakura, e direção mais suave', items: [
       'Parque Sakura: parque temático com cerejeiras, pagodes, portais torii, lanternas de papel e roda-gigante',
       'Trechos de hover: o kart flutua, sobe pela parede da curva e dá uma volta inteira no saca-rolha do Túnel do Dragão, com a câmera girando junto',
       'No hover, bater em outro kart ou nos pilares dourados da pista dá um turbo',

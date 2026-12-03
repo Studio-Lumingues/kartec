@@ -204,8 +204,9 @@ window.CFG = {
       desc: 'Parque temático com cerejeiras, pagodes e lanternas. Ande na parede, gire no Túnel do Dragão e salte para os atalhos.',
       W: 20, N: 770, startIdx: 30, time: 0.6, warm: 1,
       segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',70,60],['S',110],['L',160,100],['S',170],['R',90,70],['S',90],['L',70,140],['S',40],['S',300],['L',110,90],['S',42.7],['R',80,80],['S',45],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
-      // relevo: plano no parque; os dois trechos de hover ficam num elevado de 9 m (a pista girada não encosta no chão)
-      elev: [[0,0],[120,0],[250,0],[276,9],[356,9],[382,0],[466,0],[497,9],[566,9],[594,0],[700,0],[769,0]],
+      // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão) que SOBE e DESCE:
+      // a parede tem duas lombadas (9 -> 17 -> 12 -> 19 m) e o Túnel do Dragão sobe até 20 m antes de descer para o parque
+      elev: [[0,0],[120,0],[248,0],[276,9],[292,10],[308,17],[322,12],[340,19],[356,12],[386,0],[466,0],[494,10],[512,13],[536,20],[562,14],[596,0],[700,0],[769,0]],
       // pista que gira: a/b = nós; roll = graus (80 = parede; 360 = saca-rolha); R = altura do eixo do giro (m); ease = nós da entrada/saída
       warp: [{ a: 270, b: 356, roll: 80, R: 34, ease: 18, kind: 'wall' }, { a: 502, b: 564, roll: 360, R: 24, kind: 'roll' }],
       // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
