@@ -6,8 +6,9 @@
 //    passarela sobre o jardim zen. Quem pula com embalo e reto cai no deque; quem pula fraco cai na água/areia;
 //  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, parede da curva e o Túnel do Dragão
 //    (anéis vermelhos em volta do saca-rolha), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
-//  * cenário: portais torii sobre a pista, lanternas de papel, pagodes, cerejeiras, bambus, roda-gigante,
-//    barraquinhas, lanternas de pedra e carpas no lago. Cores quentes, sem exagero.
+//  * cenário: portais torii sobre a pista, lanternas de papel (fileiras, cordões sobre a pista e no guarda-corpo do hover),
+//    pagodes, cerejeiras, bambus, roda-gigante, barraquinhas, lanternas de pedra, bandeiras nobori, koinobori, guarda-sóis
+//    de papel, carpas no lago e pétalas caindo. Cores quentes, sem exagero.
 // Devolve { terrain, waterTest } (o chão fora do asfalto e a água), como o buildClassic.
 // =====================================================================================
 (function () {
@@ -41,10 +42,11 @@
       stone: lam(C.stone), tile: lam(C.tile), plaster: lam(C.plaster), vcol: lam(0xffffff, { vertexColors: true }),
       plank: lam(0xbdb8c4, { map: TX.get('wood', 1, 1) }), sand: lam(0xffffff, { map: TX.get('sand', 8, 8) }),
       glow: new THREE.MeshBasicMaterial({ color: 0xffb04a }), glowSoft: new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.85 }),
-      lantern: lam(0xe2492f, { emissive: 0xff7a2a, emissiveIntensity: 0.25 })
+      lantern: lam(0xe2492f, { emissive: 0xff7a2a, emissiveIntensity: 0.25 }),
+      lanternI: lam(0xffffff, { emissive: 0xff7a2a, emissiveIntensity: 0.25 })   // lanternas de papel instanciadas (cor por instância)
     };
-    M.glow.userData.unique = true; M.lantern.userData.unique = true;
-    tr.nightMats.push({ m: M.lantern, min: 0.25, max: 1.1 });
+    M.glow.userData.unique = true; M.lantern.userData.unique = true; M.lanternI.userData.unique = true;
+    tr.nightMats.push({ m: M.lantern, min: 0.25, max: 1.1 }, { m: M.lanternI, min: 0.25, max: 1.1 });
     tr.dustColor = 0xd9b98a;
 
     // ---------- chão ----------
@@ -52,7 +54,7 @@
 
     // ---------- utilidades de lugar ----------
     const distTrack = (x, z) => { let b = 1e18; for (let i = 0; i < N; i += 2) { const dx = S[i].x - x, dz = S[i].z - z, q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b); };
-    const reserved = [], lanterns = [];   // círculos ocupados por construções (cenário não nasce em cima)
+    const reserved = [], lanterns = [], LCOL = [0xe2492f, 0xe2492f, 0xe2492f, 0xf3ead8, 0xf0b040];   // LCOL: cores das lanternas de papel   // círculos ocupados por construções (cenário não nasce em cima)
     const reserve = (x, z, r) => { reserved.push({ x, z, r }); };
     const isFree = (x, z, r) => reserved.every(o => Math.hypot(o.x - x, o.z - z) > o.r + r);
 
@@ -143,7 +145,7 @@
     { const geo = new THREE.CylinderGeometry(1, 1.15, 1, 10), wp = V3(0, 0, 0);
       const pillar = (x, z, top, r) => { const m = new THREE.Mesh(geo, M.redDark); m.position.set(x, top / 2, z); m.scale.set(r, top, r); m.castShadow = true; add(m);
         const cap = new THREE.Mesh(geo, M.gold); cap.position.set(x, top - 0.4, z); cap.scale.set(r * 1.25, 0.8, r * 1.25); add(cap); };
-      for (let i = 0; i < N; i += 7) { if (!elevated(i)) continue;
+      for (let i = 0; i < N; i += 11) { if (!elevated(i)) continue;
         if (WP && WP.active(i)) {
           const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && z.kind === 'roll') continue;   // saca-rolha: quem segura são os anéis do túnel
           wp.copy(side(i, 0, roadY(i) - 1.9)); WP.mapNode(i, wp); if (wp.y > 2) pillar(wp.x, wp.z, wp.y, 1.6);
@@ -154,14 +156,14 @@
     // ======================================================================
     if (WP) WP.zones.filter(z => z.kind === 'roll').forEach(z => {
       const RR = Math.hypot(z.R, W + CB) + 2.2, ring = new THREE.TorusGeometry(RR, 1.0, 8, LO ? 40 : 64), ringG = new THREE.TorusGeometry(RR + 0.9, 0.35, 6, LO ? 40 : 64), leg = new THREE.CylinderGeometry(0.9, 1.1, 1, 8);
-      for (let i = z.a - 8, n = 0; i <= z.b + 8; i += 4, n++) { const k = wrapI(i), c = V3(S[k].x, roadY(k) + z.R, S[k].z), th = Math.atan2(T[k].x, T[k].z);
+      const nR = Math.max(4, Math.round((z.b - z.a + 16) / 11)), stR = (z.b - z.a + 16) / (nR - 1);
+      for (let n = 0; n < nR; n++) { const i = Math.round(z.a - 8 + n * stR), k = wrapI(i), c = V3(S[k].x, roadY(k) + z.R, S[k].z), th = Math.atan2(T[k].x, T[k].z);
         const g = new THREE.Group(); g.position.copy(c); g.rotation.y = th; add(g);
-        const r = new THREE.Mesh(ring, n % 3 === 0 ? M.gold : M.red); r.castShadow = true; g.add(r); if (n % 3 === 0) g.add(new THREE.Mesh(ringG, M.red));
+        const r = new THREE.Mesh(ring, M.red); r.castShadow = true; g.add(r); g.add(new THREE.Mesh(ringG, M.gold));
+        lanternAt(c.x, c.y + RR - 2.6, c.z, 1.6, true);
         // duas pernas do anel até o chão
         [-1, 1].forEach(sd => { const a = sd * 2.4, px = Math.sin(a) * RR, py = Math.cos(a) * RR, wy = c.y + py; if (wy <= 0.5) return;
           const m = new THREE.Mesh(leg, M.redDark); const wx = c.x + Math.cos(th) * px, wz = c.z - Math.sin(th) * px; m.position.set(wx, wy / 2, wz); m.scale.set(1, wy, 1); m.castShadow = true; add(m); }); }
-      // lanternas penduradas no topo dos anéis
-      for (let i = z.a - 6; i <= z.b + 6; i += 8) { const k = wrapI(i), c = V3(S[k].x, roadY(k) + z.R + RR - 2.6, S[k].z); lanternAt(c.x, c.y, c.z, 1.6, true); }
       reserve(S[wrapI((z.a + z.b) >> 1)].x, S[wrapI((z.a + z.b) >> 1)].z, 10);
     });
 
@@ -186,23 +188,27 @@
     // ======================================================================
     // LANTERNAS DE PAPEL (instanciadas) + brilho à noite
     // ======================================================================
-    function lanternAt(x, y, z, s, glowBig) { lanterns.push({ x, y, z, s }); const gl = ctx.glowSpr(0xffa050, 8, 0.4); gl.position.set(x, y, z); gl.userData.lampScale = (glowBig ? 0.5 : 0.32) * s; tr.lamps.push(gl); }
+    // c = cor do papel (vermelho, branco ou dourado); q = giro (lanternas presas na pista girada)
+    function lanternAt(x, y, z, s, glowBig, q, c) { lanterns.push({ x, y, z, s, q, c: c || LCOL[lanterns.length % LCOL.length] }); const gl = ctx.glowSpr(0xffa050, 8, 0.4); gl.position.set(x, y, z); gl.userData.lampScale = (glowBig ? 0.5 : 0.32) * s; tr.lamps.push(gl); }
     // fileiras de lanternas penduradas entre postes, nos dois lados da pista
+    const dI = (a, b) => Math.abs(((a - b) % N + N + N / 2) % N - N / 2);
+    const TORII = [96, 420, 612, 748], nearTorii = i => TORII.some(t => dI(i, t) < 3);
+    const OVER = [50, 128, 404, 446, 634, 682, 738, 762];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
     const lanternRow = (a, b, every) => { const posts = [];
-      for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k)) continue; [-1, 1].forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
+      for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k) || nearTorii(k) || OVER.includes(k)) continue; [-1, 1].forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
       const geo = new THREE.CylinderGeometry(0.22, 0.28, 1, 6);
       posts.forEach(q => { const m = new THREE.Mesh(geo, M.ink); m.position.set(q.p.x, 4, q.p.z); m.scale.set(1, 8, 1); add(m); tr.obstacles.push({ x: q.p.x, z: q.p.z, r: 0.4 }); });
       for (let n = 0; n < posts.length; n++) { const A = posts[n], B = posts.find(q => q.sd === A.sd && q.i === A.i + every); if (!B) continue;
         const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(V3(A.p.x + (B.p.x - A.p.x) * t, 7.8 - Math.sin(Math.PI * t) * 1.6, A.p.z + (B.p.z - A.p.z) * t)); }
         const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.05, 4, false), M.ink); add(cord);
         [0.25, 0.5, 0.75].forEach(t => { const p = pts[Math.round(t * 12)]; lanternAt(p.x, p.y - 1.0, p.z, 0.9); }); } };
-    lanternRow(8, 62, 6); lanternRow(122, 150, 6); lanternRow(392, 436, 6); lanternRow(598, 652, 6); lanternRow(726, 766, 6);
+    lanternRow(8, 62, 6); lanternRow(122, 150, 6); lanternRow(160, 244, 6); lanternRow(392, 490, 6); lanternRow(598, 720, 6); lanternRow(726, 766, 6);
 
     // ======================================================================
     // PORTAIS TORII sobre a pista
     // ======================================================================
     function torii(i, scale) {
-      const k = wrapI(i), sp = W + CB + 3.6, Hh = 17 * scale, g = new THREE.Group(); g.position.copy(side(k, 0, 0)); g.rotation.y = Math.atan2(T[k].x, T[k].z) + Math.PI / 2;
+      const k = wrapI(i), sp = W + CB + 3.6, Hh = 17 * scale, g = new THREE.Group(); g.position.copy(side(k, 0, 0)); g.rotation.y = Math.atan2(T[k].x, T[k].z);   // local x = lateral da pista (side)
       const post = new THREE.CylinderGeometry(1.15, 1.45, Hh, 14);
       [-1, 1].forEach(sd => { const m = new THREE.Mesh(post, M.red); m.position.set(sd * sp, Hh / 2, 0); m.castShadow = true; g.add(m);
         const ft = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 1.6, 14), M.ink); ft.position.set(sd * sp, 0.8, 0); g.add(ft);
@@ -216,7 +222,7 @@
       const gaku = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.5), M.gold); gaku.position.set(0, Hh - 1.2, 0); g.add(gaku);
       add(g); reserve(S[k].x, S[k].z, 4);
     }
-    [96, 205, 420, 612, 700, 748].forEach((i, n) => torii(i, n % 2 ? 1 : 1.12));
+    TORII.forEach((i, n) => torii(i, n % 2 ? 1 : 1.12));
 
     // ======================================================================
     // PONTE VERMELHA (lago de carpas) e PASSARELA (jardim zen) dos atalhos
@@ -342,6 +348,98 @@
     [[300, -1, 110, 5, 1.25], [470, 1, 90, 4, 1.05], [560, -1, 120, 5, 1.2], [720, 1, 95, 3, 1], [150, 1, 90, 3, 0.9]].forEach(([i, sd, d, tiers, sc]) => { const q = spot(i, sd, W + d, 16 * sc) || spot(i, sd, W + d + 40, 16 * sc); if (q) pagoda(q.x, q.z, tiers, sc, faceTrack(q, i)); });
     for (let k = 0; k < 6; k++) { const i = 6 + k * 9, q = spot(i, 1, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); }
 
+
+    // ======================================================================
+    // MAIS LANTERNAS E DETALHES DO FESTIVAL
+    // ======================================================================
+    // lanternas no guarda-corpo do elevado: poste curto na mureta com a lanterna em cima (giram junto nos trechos de hover)
+    { const postG = new THREE.CylinderGeometry(0.14, 0.18, 2.4, 6);
+      runs(elevated).forEach(([a, b]) => { for (let i = a + 5; i <= b - 3; i += 9) { const k = wrapI(i);
+        [-1, 1].forEach(sd => { const q = WP ? WP.quatAt(k, new THREE.Quaternion()) : new THREE.Quaternion();
+          const pm = side(k, sd * (RL + 0.3), roadY(k) + 1.35 + 1.2), pl = side(k, sd * (RL + 0.3), roadY(k) + 1.35 + 2.4 + 0.8);
+          if (WP) { WP.mapNode(k, pm); WP.mapNode(k, pl); }
+          const m = new THREE.Mesh(postG, M.ink); m.position.copy(pm); m.quaternion.copy(q); add(m);
+          lanternAt(pl.x, pl.y, pl.z, 0.75, false, q, (i / 9 | 0) % 3 === 0 ? 0xf3ead8 : 0xe2492f); }); } }); }
+    // cordões de lanternas atravessando a pista: postes vermelhos altos dos dois lados, lanternas vermelhas e brancas
+    { const tallG = new THREE.CylinderGeometry(0.28, 0.34, 1, 8), capG = new THREE.SphereGeometry(0.5, 8, 6);
+      OVER.forEach(i => { const k = wrapI(i); if (elevated(k) || nearTorii(k)) return;
+        const sp = W + CB + 3.2, A = side(k, -sp, 0), B = side(k, sp, 0), H = 12.5; if (inCutArea(A.x, A.z) || inCutArea(B.x, B.z)) return;
+        [A, B].forEach(P => { const m = new THREE.Mesh(tallG, M.red); m.position.set(P.x, H / 2, P.z); m.scale.set(1, H, 1); m.castShadow = true; add(m);
+          const c = new THREE.Mesh(capG, M.gold); c.position.set(P.x, H + 0.3, P.z); add(c); tr.obstacles.push({ x: P.x, z: P.z, r: 0.5 }); });
+        const yAt = t => H - 0.4 - Math.sin(Math.PI * t) * 2.2, pts = [];
+        for (let j = 0; j <= 16; j++) { const t = j / 16; pts.push(V3(A.x + (B.x - A.x) * t, yAt(t), A.z + (B.z - A.z) * t)); }
+        add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.06, 4, false), M.ink));
+        for (let j = 1; j <= 7; j++) { const t = j / 8; lanternAt(A.x + (B.x - A.x) * t, yAt(t) - 1.1, A.z + (B.z - A.z) * t, 1.0, false, null, j % 2 ? 0xe2492f : 0xf3ead8); } }); }
+    // mais lanternas de pedra na beira da pista (fora dos trechos elevados)
+    for (let i = 4, n = 0; i < N; i += 21, n++) { const k = wrapI(i); if (elevated(k) || (WP && WP.hoverAt(k))) continue;
+      const q = spot(k, n % 2 ? 1 : -1, W + CB + 8.5, 2.5); if (q) { stoneLantern(q); reserve(q.x, q.z, 2.5); } }
+    // mais barraquinhas do festival
+    [[404, -1], [416, -1], [622, 1], [634, 1], [740, -1], [752, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); });
+
+    // bandeiras NOBORI (faixas verticais de pano) em fila na beira das retas
+    { const mk = (cloth, band) => mergeColored([
+        { g: new THREE.CylinderGeometry(0.09, 0.11, 7.6, 6), col: C.ink, m: M4(0, 3.8, 0) },
+        { g: new THREE.BoxGeometry(0.06, 0.06, 1.5), col: C.ink, m: M4(0, 7.3, 0.75) },
+        { g: new THREE.BoxGeometry(0.05, 5.0, 1.4), col: cloth, m: M4(0, 4.75, 0.8) },
+        { g: new THREE.BoxGeometry(0.07, 0.7, 1.42), col: band, m: M4(0, 6.6, 0.8) },
+        { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(0.04, 4.4, 0.8, 0, Math.PI / 2, 0) },
+        { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(-0.04, 4.4, 0.8, 0, -Math.PI / 2, 0) }]);
+      const vars = [mk(0xc0392b, 0xf3ead8), mk(0xf3ead8, 0xc0392b), mk(0x2f4f7f, 0xd9a441), mk(0xd9a441, 0x8c2a22)], lists = vars.map(() => []);
+      [[64, 118, 1], [124, 152, -1], [164, 244, -1], [392, 462, 1], [600, 652, -1], [690, 724, 1]].forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (elevated(k) || nearTorii(k)) continue;
+        const p = side(k, sd * (W + CB + 6), 0); if (inCutArea(p.x, p.z) || !isFree(p.x, p.z, 0.6)) continue;
+        lists[(i >> 2) % vars.length].push({ p, ry: Math.atan2(T[k].x, T[k].z) }); reserve(p.x, p.z, 1); } });
+      const mat = lam(0xffffff, { vertexColors: true }), d = new THREE.Object3D();
+      vars.forEach((g, v) => { const L = lists[v]; if (!L.length) return; const im = new THREE.InstancedMesh(g, mat, L.length);
+        L.forEach((o, k) => { d.position.copy(o.p); d.rotation.set(0, o.ry, 0); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }); im.castShadow = true; add(im); }); }
+
+    // KOINOBORI: mastro alto com carpas de pano (preta, vermelha e azul) que balançam com o vento
+    { const carp = (col, s) => { const g = mergeColored([
+          { g: new THREE.CylinderGeometry(0.85, 0.3, 4.6, 12, 1, true), col, m: M4(2.6, 0, 0, 0, 0, Math.PI / 2) },
+          { g: new THREE.CylinderGeometry(0.88, 0.88, 0.35, 12, 1, true), col: 0xf3ead8, m: M4(0.4, 0, 0, 0, 0, Math.PI / 2) },
+          { g: new THREE.CylinderGeometry(0.62, 0.62, 0.25, 12, 1, true), col: 0xd9a441, m: M4(2.6, 0, 0, 0, 0, Math.PI / 2) },
+          { g: new THREE.ConeGeometry(0.75, 1.3, 6), col, m: M4(5.3, 0, 0, 0, 0, Math.PI / 2, 1, 1, 0.3) },
+          { g: new THREE.SphereGeometry(0.24, 8, 6), col: 0xffffff, m: M4(0.8, 0.35, 0.62) }, { g: new THREE.SphereGeometry(0.24, 8, 6), col: 0xffffff, m: M4(0.8, 0.35, -0.62) },
+          { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, 0.8) }, { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, -0.8) }]);
+        g.scale(s, s, s); return g; };
+      const geos = [carp(0x2b2327, 1.25), carp(0xd8432f, 1.0), carp(0x3f6fb0, 0.85)], mat = lam(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), fish = [];
+      [[40, -1], [212, 1], [440, -1], [640, -1], [706, 1]].forEach(([i, sd], n) => { const q = spot(i, sd, W + CB + 22, 5) || spot(i, sd, W + CB + 34, 5); if (!q) return;
+        const H = 16, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, H, 8), M.wood); pole.position.set(q.x, H / 2, q.z); pole.castShadow = true; add(pole);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M.gold); ball.position.set(q.x, H + 0.4, q.z); add(ball);
+        [-1, 1].forEach(sg => { const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.8), M.gold); v.position.set(q.x, H - 0.6, q.z); v.rotation.y = sg * 0.8; add(v); });
+        geos.forEach((g, j) => { const m = new THREE.Mesh(g, mat); m.position.set(q.x, H - 2.2 - j * 2.6, q.z); m.userData.dynamic = true; m.castShadow = true; add(m); fish.push({ m, ph: n * 1.7 + j * 0.9 }); });
+        reserve(q.x, q.z, 3); tr.obstacles.push({ x: q.x, z: q.z, r: 0.5 }); });
+      if (fish.length) tr.animated.push(t => fish.forEach(f => { f.m.rotation.set(Math.sin(t * 3.1 + f.ph) * 0.18, 0.6 + Math.sin(t * 0.45 + f.ph) * 0.35, -0.12 + Math.sin(t * 2.3 + f.ph) * 0.1); })); }
+
+    // guarda-sóis de papel (wagasa) com banco de chá coberto de pano vermelho
+    function wagasa(x, z, ry, col) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 1.3), lam(0xc0392b)); top.position.y = 0.85; top.castShadow = true; g.add(top);
+      [-1.4, 1.4].forEach(px => [-0.5, 0.5].forEach(pz => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.75, 0.16), M.wood); l.position.set(px, 0.37, pz); g.add(l); }));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 6), M.wood); pole.position.set(0, 2.2, -0.9); pole.rotation.x = 0.08; g.add(pole);
+      const can = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.0, 16, 1, true), lam(col, { side: THREE.DoubleSide })); can.position.set(0, 4.5, -0.72); can.rotation.x = 0.08; can.castShadow = true; g.add(can);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.05, 4, 24), M.ink); rim.rotation.x = Math.PI / 2 + 0.08; rim.position.set(0, 4.03, -0.76); g.add(rim);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), M.gold); tip.position.set(0, 5.04, -0.68); g.add(tip);
+      add(g); reserve(x, z, 3.2); tr.obstacles.push({ x, z, r: 1.8 });
+    }
+    [[22, 1], [58, 1], [138, -1], [398, -1], [428, -1], [628, 1], [716, -1], [746, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 26, 3.5); if (q) wagasa(q.x, q.z, faceTrack(q, i), [0xc0392b, 0xe9a23b, 0xd8432f, 0x3f6fb0][k % 4]); });
+    // em volta do lago e do jardim zen
+    cuts.forEach(c => { for (let k = 0; k < 4; k++) { const a = 0.6 + k * 1.55, rr = 1.32, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
+      if (distTrack(x, z) > W + CB + 6 && isFree(x, z, 3.5)) wagasa(x, z, Math.atan2(c.cx - x, c.cz - z), k % 2 ? 0xc0392b : 0xe9a23b); } });
+
+    // pétalas de cerejeira caindo em volta da câmera (somem nos trechos de hover, onde a câmera é girada)
+    if (!LO) { const n = MID ? 160 : 260, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.26, 0.18), new THREE.MeshBasicMaterial({ color: 0xf9c9d6, side: THREE.DoubleSide }), n), d = new THREE.Object3D(), B = 70, P = [];
+      im.userData.dynamic = true; im.frustumCulled = false; im.material.userData.unique = true; im.material.userData.noToon = true;
+      for (let k = 0; k < n; k++) P.push({ x: (rnd() - 0.5) * B, y: rnd() * 24 - 8, z: (rnd() - 0.5) * B, ph: rnd() * 6.283, sp: 1.1 + rnd() * 1.3 });
+      const wrap = (v, c, b, lo) => c + ((((v - c - lo) % b) + b) % b) + lo;
+      add(im);
+      tr.animated.push((t, dt) => { const cam = window.Fx && Fx.cam, pl = window.Game && Game.player; if (!cam) return;
+        im.visible = !(pl && pl.hoverT > 0.02); if (!im.visible) return;
+        const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+        P.forEach((p, k) => { p.y -= p.sp * dt; p.x += (1.5 + Math.sin(t * 0.7 + p.ph)) * dt; p.z += Math.cos(t * 0.9 + p.ph) * 0.8 * dt;
+          p.x = wrap(p.x, cx, B, -B / 2); p.z = wrap(p.z, cz, B, -B / 2); p.y = wrap(p.y, cy, 24, -8);
+          d.position.set(p.x, p.y, p.z); d.rotation.set(t * p.sp + p.ph, p.ph + t * 0.5, Math.sin(t * 2 + p.ph)); d.updateMatrix(); im.setMatrixAt(k, d.matrix); });
+        im.instanceMatrix.needsUpdate = true; }); }
+
     // ======================================================================
     // CEREJEIRAS e BAMBUS (instanciados)
     // ======================================================================
@@ -379,9 +477,9 @@
 
     // lanternas de papel (todas numa malha instanciada: corpo + tampas)
     if (lanterns.length) { const body = new THREE.SphereGeometry(0.75, 12, 8), cap = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 10);
-      const im = new THREE.InstancedMesh(body, M.lantern, lanterns.length), ic = new THREE.InstancedMesh(cap, M.ink, lanterns.length * 2), d = new THREE.Object3D();
-      lanterns.forEach((l, k) => { d.position.set(l.x, l.y, l.z); d.rotation.set(0, 0, 0); d.scale.set(l.s, l.s * 1.25, l.s); d.updateMatrix(); im.setMatrixAt(k, d.matrix);
-        [-1, 1].forEach((sg, j) => { d.position.set(l.x, l.y + sg * 0.95 * l.s, l.z); d.scale.setScalar(l.s); d.updateMatrix(); ic.setMatrixAt(k * 2 + j, d.matrix); }); });
+      const im = new THREE.InstancedMesh(body, M.lanternI, lanterns.length), ic = new THREE.InstancedMesh(cap, M.ink, lanterns.length * 2), d = new THREE.Object3D(), cc = new THREE.Color(), off = V3(0, 0, 0);
+      lanterns.forEach((l, k) => { d.position.set(l.x, l.y, l.z); if (l.q) d.quaternion.copy(l.q); else d.quaternion.identity(); d.scale.set(l.s, l.s * 1.25, l.s); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, cc.set(l.c));
+        [-1, 1].forEach((sg, j) => { off.set(0, sg * 0.95 * l.s, 0); if (l.q) off.applyQuaternion(l.q); d.position.set(l.x + off.x, l.y + off.y, l.z + off.z); d.scale.setScalar(l.s); d.updateMatrix(); ic.setMatrixAt(k * 2 + j, d.matrix); }); });
       add(im); add(ic); }
 
     // cenário (scenery.js) não nasce em cima de construções, atalhos e trechos girados

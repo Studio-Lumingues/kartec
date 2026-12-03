@@ -571,6 +571,9 @@
       }
       if (this.air) turn *= 0.35;                                       // pouco controle no ar
       this.ang += turn * dt * Math.max(-1, Math.min(1, this.speed / 10));
+      // pista girada (parede / saca-rolha, warp.js): a parte da curva que a inclinação esconde é feita pela própria pista
+      // (como numa curva compensada). Assim o volante só precisa seguir a curva que aparece na tela.
+      if (tr.warp) { const bt = tr.warp.bankTurn(this.idx + this.frac); if (bt) { const d = bt * this.speed * dt; this.ang += d; this.mvAng += d; } }
       const dA = wrapA(this.ang - this.mvAng);
       // pouca aderência: o rumo do kart demora mais para seguir o bico (ele escorrega para fora da curva)
       if (this.drifting || grip < 0.99 || Math.abs(dA) > 0.08) this.mvAng += dA * Math.min(1, (this.drifting ? (P.DRIFT_GRIP || 7) : 9) * grip * grip * dt); else this.mvAng = this.ang;

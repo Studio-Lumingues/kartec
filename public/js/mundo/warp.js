@@ -45,6 +45,11 @@
       return 0;
     }
     const zoneOf = u => { for (const z of zones) if (u >= z.a0 && u <= z.b0) return z; return null; };
+    // curvatura da pista (rad/m, sinal do ângulo do kart: + = esquerda), suavizada em ±4 nós
+    const KR = new Float32Array(N), K = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, a0 = Math.atan2(T[i].x, T[i].z), a1 = Math.atan2(T[j].x, T[j].z), d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+      KR[i] = d / (Math.hypot(S[j].x - S[i].x, S[j].z - S[i].z) || 1); }
+    for (let i = 0; i < N; i++) { let s = 0; for (let d = -4; d <= 4; d++) s += KR[((i + d) % N + N) % N]; K[i] = s / 9; }
     // eixo (tangente) e pivô no índice fracionário u
     function frame(u, zone, axis, piv) {
       const i = Math.floor(u), f = u - i, a = ((i % N) + N) % N, b = (a + 1) % N;
@@ -80,6 +85,10 @@
       zones, theta,
       // nó fracionário u -> há giro aqui?
       active: u => theta(u) !== 0,
+      // CURVA COMPENSADA: com a pista girada de θ, só cos(θ) da curva aparece como curva para o lado na tela (o resto vira
+      // subida/descida no referencial do kart). Sem compensar, numa parede de 80° a curva parecia uma reta e o kart era
+      // "puxado" para fora sem motivo visível. Esta é a parte da curva que a própria pista faz pelo kart (rad/m).
+      bankTurn(u) { const th = theta(u); if (th === 0) return 0; const i = ((Math.round(u) % N) + N) % N; return K[i] * (1 - Math.cos(th)); },
       // hover: o kart está num trecho de hover (girado, com folga de alguns nós antes/depois)
       hoverAt(idx) { for (const z of zones) { for (const c of [idx, idx - N, idx + N]) if (c >= z.a - 8 && c <= z.b + 8) return true; } return false; },
       // geometria da pista: ponto plano p no nó (fracionário) u -> mundo (no lugar)
@@ -112,7 +121,7 @@
         // câmera: presa ao referencial do kart (gira junto com a pista em volta dele, com um pouco de atraso suave)
         if (P && P.pos) {
           const u = locate(P.pos, P.idx); this.quatAt(u >= 0 ? u : 0, this._qk); if (u < 0) this._qk.identity();
-          const k = 1 - Math.exp(-7 * dt); if (this._camQ.dot(this._qk) < 0) this._camQ.set(-this._camQ.x, -this._camQ.y, -this._camQ.z, -this._camQ.w);
+          const k = 1 - Math.exp(-30 * dt);   // quase sem atraso: com atraso o saca-rolha deixava a tela torta (~25°) e parecia que o kart escorregava if (this._camQ.dot(this._qk) < 0) this._camQ.set(-this._camQ.x, -this._camQ.y, -this._camQ.z, -this._camQ.w);
           this._camQ.slerp(this._qk, k);
           if (Math.abs(1 - Math.abs(this._camQ.w)) > 1e-6) {
             this._camSave = [camera.position.clone(), camera.quaternion.clone()];
