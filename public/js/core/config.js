@@ -198,22 +198,27 @@ window.CFG = {
     },
     {
       // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista gira
-      // (def.warp: o kart sobe na parede da curva e depois passa por um saca-rolha de 360° dentro do Túnel do Dragão),
+      // (def.warp: o kart sobe pela parede de uma curva de 150° numa subida exponencial até 40 m e depois passa por um
+      // saca-rolha de 360° dentro do Túnel do Dragão),
       // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
-      desc: 'Parque temático com cerejeiras, pagodes e lanternas. Ande na parede, gire no Túnel do Dragão e salte para os atalhos.',
-      W: 20, N: 770, startIdx: 30, time: 0.6, warm: 1,
-      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',70,60],['S',110],['L',160,100],['S',170],['R',90,70],['S',90],['L',70,140],['S',40],['S',300],['L',110,90],['S',42.7],['R',80,80],['S',45],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
-      // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão) que SOBE e DESCE:
-      // a parede tem duas lombadas (9 -> 17 -> 12 -> 19 m) e o Túnel do Dragão sobe até 20 m antes de descer para o parque
-      elev: [[0,0],[120,0],[248,0],[276,9],[292,10],[308,17],[322,12],[340,19],[356,12],[386,0],[466,0],[494,10],[512,13],[536,20],[562,14],[596,0],[700,0],[769,0]],
+      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a parede, gire no Túnel do Dragão e salte para os atalhos.',
+      // N: mesmo espaçamento de ~3,9 m por nó (a curva grande do 1º hover acrescentou 52 nós: tudo depois dela é +52)
+      W: 20, N: 822, startIdx: 30, time: 0.6, warm: 1,
+      // 1º hover: [S 6.9, R 140/50, S 30, L 95/150, S 356] = abre para fora e faz uma curva de 150° (chega no mesmo ponto e rumo de antes)
+      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',70,60],['S',6.9],['R',140,50],['S',30],['L',95,150],['S',355.95],['R',90,70],['S',90],['L',70,140],['S',40],['S',300],['L',110,90],['S',42.7],['R',80,80],['S',45],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
+      // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão):
+      //  * 1º hover: rampa até 10 m e, na curva de 150°, SUBIDA EXPONENCIAL 10 -> 38 m (cada vez mais íngreme), topo a 40 m e
+      //    descida longa na reta. (girada, a pista desce até ~8 m abaixo do asfalto: por isso o giro só começa acima de 10 m)
+      //  * Túnel do Dragão: sobe até 20 m antes de descer para o parque
+      elev: [[0,0],[120,0],[246,0],[270,10],[278,10.9],[286,12.1],[294,13.5],[302,15.2],[310,17.2],[318,19.7],[326,22.8],[334,26.5],[342,31],[352,38],[362,40],[378,35],[396,25],[414,14],[430,5],[442,0],[518,0],[546,10],[564,13],[588,20],[614,14],[648,0],[752,0],[821,0]],
       // pista que gira: a/b = nós; roll = graus (80 = parede; 360 = saca-rolha); R = altura do eixo do giro (m); ease = nós da entrada/saída
-      warp: [{ a: 270, b: 356, roll: 80, R: 34, ease: 18, kind: 'wall' }, { a: 502, b: 564, roll: 360, R: 24, kind: 'roll' }],
+      warp: [{ a: 276, b: 368, roll: 72, R: 34, ease: 18, kind: 'wall' }, { a: 554, b: 616, roll: 360, R: 24, kind: 'roll' }],
       // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
-      bumpers: [[300, 7], [318, -8], [334, 4], [518, -6], [534, 7], [550, -2]],
-      pads: [[100, 6], [430, -5], [610, 0], [730, 6]],
+      bumpers: [[306, 7], [324, -8], [342, 4], [570, -6], [586, 7], [602, -2]],
+      pads: [[100, 6], [482, -5], [662, 0], [782, 6]],
       // rampas dos atalhos (na beira da pista, mira reta): quem pula com embalo cai na ponte/passarela; quem pula fraco cai no lago/areia
-      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [662, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
+      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [714, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
       // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
       skycuts: [{ ramp: 0, kind: 'bridge', H: 6.6, hw: 6 }, { ramp: 1, kind: 'walk', H: 6.6, hw: 6, start: 64 }],
       itemRows: 5,
