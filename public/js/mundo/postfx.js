@@ -49,7 +49,7 @@
 
   // composição: sombra de contato (oclusão ambiente) + contorno leve + brilho só nas luzes fortes + cor + vinheta
   const COMP = `uniform sampler2D tCol; uniform sampler2D tDep; uniform sampler2D tB1; uniform sampler2D tB2;
-    uniform vec2 uPx; uniform float uNear; uniform float uFar; uniform float uInk; uniform float uBloom; uniform float uSat; uniform float uCon; uniform float uVig; uniform float uHasDep;
+    uniform vec2 uPx; uniform float uNear; uniform float uFar; uniform float uInk; uniform float uBloom; uniform float uSat; uniform float uCon; uniform float uVig; uniform vec3 uGHi; uniform vec3 uGLo; uniform float uHasDep;
     uniform float uAO; uniform float uFocal; uniform float uAsp;
     uniform mat4 uInvProj; uniform mat4 uCamW; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uFogN; uniform float uFogF; uniform float uScatter;
     uniform sampler2D tRay; uniform float uRays;
@@ -91,7 +91,7 @@
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(vec3(l), c, uSat);                                                   // saturação
       c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), uCon);            // contraste suave
-      c += vec3(0.012, 0.005, -0.01) * smoothstep(0.5, 1.0, l) + vec3(-0.006, 0.0, 0.012) * (1.0 - smoothstep(0.0, 0.4, l));   // luz levemente quente, sombra levemente fria
+      c += uGHi * smoothstep(0.5, 1.0, l) + uGLo * (1.0 - smoothstep(0.0, 0.4, l));   // luz levemente quente, sombra levemente fria (fx.grade puxa mais à noite em pistas de festival)
       vec2 q = vUv - 0.5; float v = smoothstep(0.9, 0.35, length(q * vec2(1.15, 1.0)));
       c *= mix(1.0 - uVig, 1.0, v);
       gl_FragColor = vec4(c, 1.0);
@@ -181,7 +181,9 @@
   function create(renderer, opts) {
     const O = { ink: 0, bloom: 0.12, threshold: 0.97, sat: 1.04, con: 0.1, vig: 0.08, ao: 0.45, scatter: 1, rays: 0.25, sharpen: 0.3, dof: 1, dofLens: null }; Object.keys(opts || {}).forEach(k => { if (opts[k] != null) O[k] = opts[k]; });
     // fx.sky: definido pelo main.js a cada quadro (direção e cor do sol, início/fim da névoa)
-    const fx = { ok: true, opts: O, focus: 15, sky: { dir: new THREE.Vector3(0.4, 0.7, 0.3).normalize(), col: new THREE.Color(0, 0, 0), fogN: 500, fogF: 1500 } };
+    // fx.grade: ajuste de cor por pista (main.js, a cada quadro). Soma em cima das opções do jogador — com bloom 0 (efeitos
+    // 'simples') o bloom continua 0. bloom: multiplica (+1 = dobro); thr: baixa o limiar; sat/con: somam; hi/lo: tom de luz e sombra
+    const fx = { ok: true, opts: O, focus: 15, grade: { bloom: 0, thr: 0, sat: 0, con: 0, hi: new THREE.Vector3(0, 0, 0), lo: new THREE.Vector3(0, 0, 0) }, sky: { dir: new THREE.Vector3(0.4, 0.7, 0.3).normalize(), col: new THREE.Color(0, 0, 0), fogN: 500, fogF: 1500 } };
     try {
       const gl2 = renderer.capabilities.isWebGL2, hasDep = gl2 || !!renderer.extensions.get('WEBGL_depth_texture');
       const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scn = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scn.add(quad);
@@ -189,7 +191,7 @@
       const mBright = mat(BRIGHT, { tSrc: { value: null }, tDep: { value: null }, uTh: { value: O.threshold }, uHasDep: { value: hasDep ? 1 : 0 } });
       const mBlur = mat(BLUR, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
       const mComp = mat(COMP, { tCol: { value: null }, tDep: { value: null }, tB1: { value: null }, tB2: { value: null }, uPx: { value: new THREE.Vector2() }, uNear: { value: 0.5 }, uFar: { value: 2300 },
-        uInk: { value: O.ink }, uBloom: { value: O.bloom }, uSat: { value: O.sat }, uCon: { value: O.con }, uVig: { value: O.vig }, uHasDep: { value: hasDep ? 1 : 0 }, uAO: { value: O.ao }, uFocal: { value: 1 }, uAsp: { value: 1 },
+        uInk: { value: O.ink }, uBloom: { value: O.bloom }, uSat: { value: O.sat }, uCon: { value: O.con }, uVig: { value: O.vig }, uGHi: { value: new THREE.Vector3(0.012, 0.005, -0.01) }, uGLo: { value: new THREE.Vector3(-0.006, 0, 0.012) }, uHasDep: { value: hasDep ? 1 : 0 }, uAO: { value: O.ao }, uFocal: { value: 1 }, uAsp: { value: 1 },
         uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() }, uSun: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() },
         uFogN: { value: 500 }, uFogF: { value: 1500 }, uScatter: { value: O.scatter }, tRay: { value: null }, uRays: { value: 0 } });
       const mFxaa = mat(FXAA, { tSrc: { value: null }, uPx: { value: new THREE.Vector2() }, uSharp: { value: O.sharpen } });
@@ -248,7 +250,8 @@
                 B.tSrc.value = rRb.texture; B.uLen.value = 0.18; pass(mRBlur, rRa); } } }
           const U = mComp.uniforms; U.tCol.value = rtS.texture; U.tDep.value = rtS.depthTexture || null; U.tB1.value = b1a.texture; U.tB2.value = b2a.texture;
           U.uPx.value.set(1 / w, 1 / h); U.uNear.value = camera.near; U.uFar.value = camera.far;
-          U.uFocal.value = 0.5 / Math.tan(camera.fov * Math.PI / 360); U.uAsp.value = h / w; U.uAO.value = O.ao; U.uInk.value = 0; U.uBloom.value = O.bloom; U.uSat.value = O.sat; U.uCon.value = O.con; U.uVig.value = O.vig; mBright.uniforms.uTh.value = O.threshold;
+          U.uFocal.value = 0.5 / Math.tan(camera.fov * Math.PI / 360); U.uAsp.value = h / w; U.uAO.value = O.ao; U.uInk.value = 0; const GR = fx.grade; U.uBloom.value = O.bloom * (1 + GR.bloom); U.uSat.value = O.sat + GR.sat; U.uCon.value = O.con + GR.con; U.uVig.value = O.vig; mBright.uniforms.uTh.value = O.threshold - GR.thr;
+          U.uGHi.value.set(0.012, 0.005, -0.01).add(GR.hi); U.uGLo.value.set(-0.006, 0, 0.012).add(GR.lo);
           U.uInvProj.value.copy(camera.projectionMatrixInverse); U.uCamW.value.copy(camera.matrixWorld); U.uSun.value.copy(SK.dir); U.uSunCol.value.copy(SK.col);
           U.uFogN.value = SK.fogN; U.uFogF.value = SK.fogF; U.uScatter.value = O.scatter; U.tRay.value = rRa.texture; U.uRays.value = rayK; mFxaa.uniforms.uSharp.value = O.sharpen;
           pass(mComp, rtC);

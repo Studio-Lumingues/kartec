@@ -272,6 +272,10 @@
   const DN = SkyKit.DN, dnMix = SkyKit.dnMix;   // paleta do céu (js/mundo/sky.js): igual no jogo e no lobby
   const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _c4 = new THREE.Color(), TUN_LIGHT = new THREE.Color(0xffe6bf);
   // tons quentes (pistas com def.warm): misturados por cima da paleta do dia, então a noite continua noite
+  // noite de FESTIVAL (def.festa, 0..1): céu índigo-violeta, horizonte/névoa âmbar (cidade iluminada), lua grande e quente,
+  // luz ambiente violeta/âmbar e um "grade" de cor no postfx (mais bloom, mais saturação, luz âmbar e sombra violeta)
+  const FESTA = { top: new THREE.Color(0x150a38), mid: new THREE.Color(0x4a1a5e), hor: new THREE.Color(0x9a4436), hS: new THREE.Color(0x7a4cb0), hG: new THREE.Color(0x4a2030),
+    moonL: new THREE.Color(0xffb27a), moon: new THREE.Color(0xffeccc), moonG: new THREE.Color(0xff8a4a), halo: new THREE.Color(0xff9a5a) }, _moonD = new THREE.Vector3();
   const WARM = { top: new THREE.Color(0x8fb4e0), mid: new THREE.Color(0xf3c9a4), hor: new THREE.Color(0xf6d2ae), sun: new THREE.Color(0xffc68a), hS: new THREE.Color(0xffe0c0), hG: new THREE.Color(0x8a6a48) };
 
   const _sL = new THREE.Vector3(), _sF = new THREE.Vector3(), _sC = new THREE.Vector3(), _sR = new THREE.Vector3(), _sU = new THREE.Vector3();
@@ -320,12 +324,14 @@
     paintSky() { const U = this.skyU; U.uTop.value.copy(_c1); U.uMid.value.copy(_c2); U.uHor.value.copy(_c3); },   // céu em shader: só atualiza as cores
     step(dt, focus, track, karts) {
       const a0 = this.dayT * 6.2832, e0 = -Math.cos(a0);
-      this.dayT = (this.dayT + dt / 240 * (e0 < -0.15 ? 2 : 1)) % 1;            // 4 min por dia; a noite passa 2x mais rápido
+      this.dayT = (this.dayT + dt / 240 * (e0 < -0.15 ? (this.def && this.def.festa ? 0.35 : 2) : 1)) % 1;   // 4 min por dia; a noite passa 2x mais rápido (no festival ela dura bem mais)
       const a = this.dayT * 6.2832; this.SUNDIR.set(Math.sin(a) * 0.85, -Math.cos(a), 0.45).normalize();
       const e = this.SUNDIR.y; this.nightF = sm((0.08 - e) / 0.28);
       dnMix(DN.top, e, _c1); dnMix(DN.mid, e, _c2); dnMix(DN.hor, e, _c3);
       // pista com tom próprio (def.warm, 0..1): céu e névoa puxam um pouco para pêssego/dourado (sem exagero)
       const WM = ((this.def && this.def.warm) || 0) * (1 - 0.85 * this.nightF); if (WM) { _c1.lerp(WARM.top, WM * 0.35); _c2.lerp(WARM.mid, WM * 0.5); _c3.lerp(WARM.hor, WM * 0.55); }
+      const FE = (this.def && this.def.festa) || 0, FN = FE * this.nightF; this.festaN = FN;
+      if (FN) { _c1.lerp(FESTA.top, FN * 0.85); _c2.lerp(FESTA.mid, FN * 0.8); _c3.lerp(FESTA.hor, FN * 0.75); }
       this.paintSky();
       this.scene.fog.color.copy(_c3); this.scene.background.copy(_c3);
       const sunI = 0.95 * sm((e + 0.02) / 0.32), moonI = 0.32 * sm((-e - 0.02) / 0.25), sun = this.sun;
@@ -339,7 +345,7 @@
         c.copy(_sR).multiplyScalar(a).addScaledVector(_sU, b).addScaledVector(Ld, z);
         sun.target.position.copy(c); sun.position.copy(c).addScaledVector(Ld, this.soff || 220); }
       if (sunI >= moonI) { sun.intensity = sunI; dnMix(DN.sun, e, sun.color); if (WM) sun.color.lerp(WARM.sun, WM * 0.4); }
-      else { sun.intensity = moonI; sun.color.set(0x9db4ff); }
+      else { sun.intensity = moonI * (1 + 0.1 * FN); sun.color.set(0x9db4ff); if (FN) sun.color.lerp(FESTA.moonL, FN * 0.8); }
       // dentro do túnel a luz do céu cai (suave nas bocas) e os faróis acendem
       const P0 = window.Game && Game.player, shade = track && track.shadeAt && P0 ? track.shadeAt(focus, P0.idx) : 0; this.shade = shade;
       sun.intensity *= 1 - 0.6 * shade;
@@ -349,6 +355,10 @@
       // Com a luz fraca a sombra já some sozinha (ela só escurece a parte que essa luz ilumina).
       this.hemi.intensity = (0.32 + 0.48 * sm((e + 0.15) / 0.45)) * (1 - 0.45 * shade); dnMix(DN.hS, e, this.hemi.color); dnMix(DN.hG, e, this.hemi.groundColor);
       if (WM) { this.hemi.color.lerp(WARM.hS, WM * 0.35); this.hemi.groundColor.lerp(WARM.hG, WM * 0.3); }
+      if (FN) { this.hemi.color.lerp(FESTA.hS, FN * 0.7); this.hemi.groundColor.lerp(FESTA.hG, FN * 0.65); this.hemi.intensity *= 1 - 0.3 * FN; }
+      // fogos perto da câmera pintam a luz ambiente com a cor do estouro (sem luz nova = sem recompilar shader)
+      { const FL = track && track.festa && track.festa.fogos && track.festa.fogos.flash; this.fwFlash = 0;
+        if (FL && FL.k > 0.01) { const k = Math.min(1, FL.k) * (0.35 + 0.65 * this.nightF); this.fwFlash = k; this.hemi.color.lerp(FL.col, Math.min(0.55, k * 0.6)); this.hemi.intensity += 0.45 * k; } }
       // dentro do túnel: as luminárias do teto viram uma luz ambiente quente e moderada (nem breu à noite, nem clarão de dia)
       if (shade > 0.01) { this.hemi.intensity = Math.max(this.hemi.intensity, 0.55 * shade); this.hemi.color.lerp(TUN_LIGHT, 0.7 * shade); }
       dnMix(DN.tint, e, _c4); this.mountains.material.color.copy(_c4); dnMix(DN.cloud, e, this.cloudM.color);
@@ -360,15 +370,27 @@
       // dispersão do sol (céu + névoa do postfx) e raios de sol: some à noite e dentro do túnel
       { const k = sv * (1 - this.nightF * 0.85) * (1 - (this.shade || 0)); this.skyU.uSun.value.copy(this.SUNDIR); this.skyU.uSunCol.value.copy(this.sunGlow.material.color).multiplyScalar(k);
         if (postFX) { const S = postFX.sky; S.dir.copy(this.SUNDIR); S.col.copy(this.skyU.uSunCol.value); S.fogN = this.scene.fog.near; S.fogF = this.scene.fog.far; } }
-      this.moon.position.copy(cp).addScaledVector(this.SUNDIR, -1250 * this.skyK); this.moonGlow.position.copy(this.moon.position);
-      const mv = sm((-e + 0.12) / 0.2); this.moon.material.opacity = mv; this.moonGlow.material.opacity = 0.35 * mv;
+      // festival: lua baixa (sempre ~20° acima do horizonte, atravessando o céu durante a noite), grande e alaranjada
+      if (this._moonS == null) { this._moonS = this.moon.scale.x; this._moonGS = this.moonGlow.scale.x; }
+      if (FE) _moonD.set(-this.SUNDIR.x, 0.36, -this.SUNDIR.z).normalize(); else _moonD.copy(this.SUNDIR).negate();
+      this.moon.position.copy(cp).addScaledVector(_moonD, 1250 * this.skyK); this.moonGlow.position.copy(this.moon.position);
+      this.moon.scale.setScalar(this._moonS * (1 + 1.4 * FE)); this.moonGlow.scale.setScalar(this._moonGS * (1 + 1.1 * FE));
+      this.moon.material.color.set(0xffffff).lerp(FESTA.moon, FE); this.moonGlow.material.color.set(0x9db4ff).lerp(FESTA.moonG, FE);
+      const mv = sm((-e + 0.12) / 0.2); this.moon.material.opacity = mv; this.moonGlow.material.opacity = (0.35 + 0.3 * FE) * mv;
+      // halo âmbar em volta da lua no céu e na névoa (a dispersão do sol "vira" a da lua quando o sol já se pôs)
+      if (FE && e < -0.12) { const k = FE * sm((-e - 0.12) / 0.15); this.skyU.uSun.value.copy(_moonD); this.skyU.uSunCol.value.copy(FESTA.halo).multiplyScalar(0.9 * k);
+        if (postFX) { postFX.sky.dir.copy(_moonD); postFX.sky.col.copy(FESTA.halo).multiplyScalar(0.55 * k); } }
+      // grade de cor do postfx (0 fora das pistas de festival e de dia)
+      if (postFX && postFX.grade) { const GR = postFX.grade, fl = this.fwFlash || 0;
+        GR.bloom = 1.6 * FN + 0.8 * fl * FE; GR.thr = 0.3 * FN; GR.sat = 0.2 * FN; GR.con = 0.05 * FN;
+        GR.hi.set(0.05, 0.018, -0.03).multiplyScalar(FN); GR.lo.set(0.03, -0.012, 0.05).multiplyScalar(FN); }
       { const U = this.cloudU; this.cloudOff.x += dt * 18; this.cloudOff.y += dt * 7; this.cloudT += dt; U.uT.value = this.cloudT;   // vento + nuvens se transformando
         this.cloudLayer.position.set(cp.x, cp.y + 300, cp.z); U.uR.value = Math.min(2200, Math.sqrt(Math.max(1e4, camera.far * camera.far * 0.9 - 540 * 540))); U.uCam.value.copy(cp); U.uSun.value.copy(this.SUNDIR);
         U.uLit.value.copy(this.cloudM.color); U.uShade.value.copy(this.cloudM.color).multiplyScalar(0.74).lerp(this.hemi.color, 0.25);
         U.uSunCol.value.copy(this.sunGlow.material.color).multiplyScalar(sv); U.uFog.value.copy(this.scene.fog.color); }
       // luzes da pista e janelas acendem à noite
       if (track) {
-        track.lamps.forEach(h => { const k = h.userData.lampScale || 1, o = h.userData.lampOpacity || 1; h.material.opacity = (0.3 + 0.7 * this.nightF) * o; h.scale.setScalar(k * (9 + 10 * this.nightF)); });   // halos do túnel usam escala reduzida
+        { const FB = 1 + 0.4 * FN; track.lamps.forEach(h => { const k = h.userData.lampScale || 1, o = h.userData.lampOpacity || 1; h.material.opacity = Math.min(1, (0.3 + 0.7 * this.nightF) * o * FB); h.scale.setScalar(k * (9 + 10 * this.nightF) * FB); }); }   // halos do túnel usam escala reduzida
         track.nightMats.forEach(n => n.m.emissiveIntensity = (n.min || 0) + (n.max - (n.min || 0)) * this.nightF);
       }
       (karts || []).forEach(k => k.setNight(Math.max(this.nightF, track && track.shadeAt ? track.shadeAt(k.pos, k.idx) : 0)));

@@ -59,7 +59,7 @@
       lanternI: lam(0xffffff, { emissive: 0xff7a2a, emissiveIntensity: 0.25 })   // lanternas de papel instanciadas (cor por instância)
     };
     M.glow.userData.unique = true; M.lantern.userData.unique = true; M.lanternI.userData.unique = true;
-    tr.nightMats.push({ m: M.lantern, min: 0.25, max: 1.1 }, { m: M.lanternI, min: 0.25, max: 1.1 });
+    tr.nightMats.push({ m: M.lantern, min: 0.25, max: 1.15 }, { m: M.lanternI, min: 0.25, max: 1.15 });
     tr.dustColor = 0xd9b98a;
 
     // ---------- chão ----------

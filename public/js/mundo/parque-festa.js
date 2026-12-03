@@ -201,11 +201,15 @@
       // ---- fogos ----
       if (!F) return;
       if (cam && racing) {
-        fwT -= dt; if (fwT <= 0) { fwT = nf > 0.5 ? 1.4 + Math.random() * 2.2 : 3.5 + Math.random() * 4; launch(pickAround(cam.position.x, cam.position.z, 450)); }
+        // noite de festival: céu cheio (às vezes em dupla/trinca, maiores); de dia, de vez em quando
+        fwT -= dt; if (fwT <= 0) { const big = nf > 0.5; fwT = big ? 0.9 + Math.random() * 1.6 : 3.5 + Math.random() * 4;
+          const n = big ? (Math.random() < 0.35 ? (Math.random() < 0.4 ? 3 : 2) : 1) : 1;
+          for (let j = 0; j < n; j++) queue.push({ t: j * 0.18, fn: () => launch(pickAround(cam.position.x, cam.position.z, 450), big ? { scale: 1.1 + Math.random() * 0.6 } : null) }); }
         if (P && P.lap !== lapSeen) { if (lapSeen >= 0 && P.lap > lapSeen && !P.finished) { const last = P.lap === CFG.LAPS; volley(last ? 9 : 5, last ? 0.32 : 0.4, last ? { type: 'kamuro' } : null); if (last) volley(4, 0.5, { type: 'sakura', pal: 'sakura' }); } lapSeen = P.lap; }
         if (P && P.finished && !finSeen) { finSeen = true; volley(26, 0.22); volley(6, 0.6, { type: 'willow', h: 120 }); }
       }
       for (let k = queue.length - 1; k >= 0; k--) { queue[k].t -= dt; if (queue[k].t <= 0) { const q = queue.splice(k, 1)[0]; q.fn(); } }
+      if (F.points && F.points.material) { const m = F.points.material; if (m._s0 == null) m._s0 = m.size; m.size = m._s0 * (1 + 0.35 * nf); }   // fagulhas mais gordas à noite (mais brilho)
       F.step(dt, cam ? cam.position : null);
     });
     return { fogos: F, gates, dragons };

@@ -11,7 +11,13 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: hover sem puxão e pistas mais suaves', items: [
+    { at: 'auto', title: 'Parque Sakura: hover sem puxão e noite de festival', items: [
+      'Noite de festival no Parque Sakura: céu índigo e violeta, horizonte com névoa âmbar de cidade iluminada e uma lua cheia grande e alaranjada, com halo',
+      'Iluminação mais colorida à noite nessa pista: mais brilho (bloom) nas lanternas, letreiros e fogos, cores mais vivas, luz âmbar e sombras violeta. Com efeitos no modo simples, o brilho extra fica desligado',
+      'Letreiros de neon nos prédios da cidade (rosa, ciano, âmbar e violeta) e lanternas mais fortes à noite',
+      'Fogos de artifício pintam a cena: cada estouro perto de você ilumina pista e karts com a cor dele, também no pódio do festival',
+      'Mais fogos à noite, às vezes em dupla ou trinca, e maiores',
+      'A corrida no Parque Sakura começa no pôr do sol e a noite dura bem mais, para aproveitar o festival',
       'Hover sem puxão: antes, ao entrar no hover, a pista desenhada andava dezenas de metros de lado enquanto o kart seguia reto, e parecia que ele era puxado. Agora a pista inclina em volta da própria borda e o kart e a câmera seguem a direção real da pista desenhada',
       'Câmera do hover mais macia: acompanha a inclinação com um leve amortecimento, sempre atrás do kart',
       'Primeiro hover: no lugar da parede quase de lado, uma curva compensada de 45° para dentro da curva grande, estilo velódromo. A borda de dentro fica e a de fora sobe',

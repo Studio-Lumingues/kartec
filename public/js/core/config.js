@@ -203,7 +203,7 @@ window.CFG = {
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
       desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, atravesse o Túnel do Dragão e salte para os atalhos.',
       // N: mesmo espaçamento de ~3,9 m por nó (curvas abertas dos hovers: +47 nós em relação à versão anterior)
-      W: 20, N: 869, startIdx: 30, time: 0.6, warm: 1,
+      W: 20, N: 869, startIdx: 30, time: 0.72, warm: 1, festa: 1,
       // curvas ABERTAS nos hovers: a entrada do 1º hover é uma reta de 70 m (a pista gira na reta, não no meio de uma curva para o
       // outro lado) e a curva de 150° tem raio 125 m; o grampo antes do túnel e a curva da saída também abriram
       segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',100,110],['S',70],['L',125,150],['S',301.48],['R',100,70],['S',90],['L',85,140],['S',40],['S',300],['L',120,90],['S',42.7],['R',80,80],['S',109.21],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
