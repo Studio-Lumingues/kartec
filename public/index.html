@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202611180300">
+<link rel="stylesheet" href="style.css?v=202612030100">
 <style>
   /* abertura do estúdio: fundo preto, logo centralizada (aparece rápido, some em fade out) */
   #boot.studio { background: #000; z-index: 40; }
@@ -302,9 +302,11 @@
     <div class="seg mini" id="setTabs" role="tablist" aria-label="Configurações">
       <button type="button" data-v="vol" class="on" role="tab" aria-selected="true" aria-label="Som"><span class="ic" data-ic="sound"></span></button>
       <button type="button" data-v="gfx" role="tab" aria-selected="false" aria-label="Gráficos"><span class="ic" data-ic="monitor"></span></button>
+      <button type="button" data-v="ctl" role="tab" aria-selected="false" aria-label="Controles"><span class="ic" data-ic="gamepad"></span></button>
     </div>
     <div id="setVol" class="block setPane"></div>
     <div id="setGfx" class="block setPane" hidden></div>
+    <div id="setCtl" class="block setPane" hidden></div>
     <div class="actions"><button id="setReset" class="ghost" type="button">Restaurar padrão</button><button class="cta" type="button" data-close>Pronto</button></div>
   </div>
 </div>
@@ -636,22 +638,24 @@
   check();
 })();
 </script>
-<script src="js/core/config.js?v=202611062345"></script>
+<script src="js/core/config.js?v=202612030100"></script>
 <script src="js/interface/icons.js?v=202610300000"></script>
 <script src="js/core/audio.js?v=202610300000"></script>
 <script src="js/mundo/textures.js?v=202610312900"></script>
 <script src="js/mundo/toon.js?v=202611110100"></script>
-<script src="js/jogo/kart.js?v=202611062345"></script>
+<script src="js/jogo/kart.js?v=202612030100"></script>
 <script src="js/models/materials.js?v=202611091700"></script>
 <script src="js/models/glb.js?v=202611091700"></script>   <!-- carrega os modelos novos: kart, motoca, menino e menina (assets/*.glb) -->
 <script src="js/models/pilot.js?v=202611030100"></script>
-<script src="js/models/karts.js?v=202611091700"></script>
+<script src="js/models/karts.js?v=202612030100"></script>
 <script src="js/jogo/custom.js?v=202611030900"></script>
 <script src="js/jogo/ai.js?v=202610300000"></script>
 <script src="js/mundo/sunflare.js?v=202611061600"></script>
-<script src="js/mundo/tracks.js?v=202611110100"></script>
+<script src="js/mundo/tracks.js?v=202612030100"></script>
+<script src="js/mundo/warp.js?v=202612030100"></script>
+<script src="js/mundo/parque.js?v=202612030100"></script>
 <script src="js/mundo/pines.js?v=202610312300"></script>
-<script src="js/mundo/props.js?v=202611110100"></script>
+<script src="js/mundo/props.js?v=202612030100"></script>
 <script src="js/mundo/scenery.js?v=202610311950"></script>
 <script src="js/online/net.js?v=202610300000"></script>
 <script src="js/online/online.js?v=202611051000"></script>
@@ -660,17 +664,17 @@
 <script src="js/opening.js?v=202611010200"></script>   <!-- cutscene de abertura: drift em dupla, salto em câmera lenta e logo KARTEC -->
 <script src="js/interface/ui.js?v=202610311500"></script>
 <script src="js/interface/speedo3d.js?v=202610300000"></script>
-<script src="js/interface/settings.js?v=202611180300"></script>
-<script src="js/interface/patchnotes.js?v=202611172200"></script>
+<script src="js/interface/settings.js?v=202612030100"></script>
+<script src="js/interface/patchnotes.js?v=202612030100"></script>
 <script src="js/mundo/sky.js?v=202611110100"></script>   <!-- céu, sol/lua e nuvens: o MESMO no jogo e no lobby -->
 <script src="js/interface/showroom.js?v=202611110100"></script>   <!-- vitrine 3D: pátio + showroom da Garagem (cenário por código, sem .glb) -->
 <script src="js/interface/garage.js?v=202611110100"></script>
 <script src="js/interface/intro.js?v=202610300000"></script>
 <script src="js/interface/podium.js?v=202610300000"></script>
 <script src="js/mundo/smoke.js?v=202610305800"></script>   <!-- fumaça fofa realista do jogo todo (escapamento, drift, poeira, giro da banana) -->
-<script src="js/jogo/items.js?v=202611110100"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
+<script src="js/jogo/items.js?v=202612030100"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
 <script src="js/mundo/postfx.js?v=202611110100"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
-<script src="js/core/main.js?v=202611171200"></script>
+<script src="js/core/main.js?v=202612030100"></script>
 <script src="js/interface/cursor.js?v=202611051000"></script>
 </body>
 </html>

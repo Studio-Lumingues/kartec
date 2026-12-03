@@ -18,7 +18,8 @@
     high:     { res: '1.5',  shadows: 'high',   outlines: true,  scenery: 'high',   particles: 'normal', view: 'far',      postfx: 'full',   water: 'high', detail: 'high',   textures: 'full', fpsCap: '0', texRes: '2048', dof: true },
     ultra:    { res: '2',    shadows: 'ultra',  outlines: true,  scenery: 'ultra',  particles: 'normal', view: 'far',      postfx: 'full',   water: 'high', detail: 'high',   textures: 'full', fpsCap: '0', texRes: 'max', dof: true }
   };
-  const DEF = { vol: { master: 80, engine: 70, sfx: 80, ui: 60, amb: 50 },
+  // ctl.steer: sensibilidade da direção em % (100 = o volante de antes, bem "nervoso"; 70 = padrão novo, mais firme)
+  const DEF = { vol: { master: 80, engine: 70, sfx: 80, ui: 60, amb: 50 }, ctl: { steer: 70 },
     gfx: Object.assign({ preset: 'auto', speedFx: true, shake: true, fps: false }, PRESETS.auto) };
   const SHADOW = { off: 0, low: 512, medium: 1024, high: 2048, ultra: 4096 };
   const DENS = { min: 0.15, low: 0.35, medium: 0.65, high: 1, ultra: 1.35 };
@@ -142,7 +143,7 @@
     s: null,
     load() {
       let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY()) || 'null'); } catch (e) { }
-      this.s = { vol: Object.assign({}, DEF.vol, saved && saved.vol), gfx: Object.assign({}, DEF.gfx, saved && saved.gfx), rec: (saved && saved.rec) || null };
+      this.s = { vol: Object.assign({}, DEF.vol, saved && saved.vol), ctl: Object.assign({}, DEF.ctl, saved && saved.ctl), gfx: Object.assign({}, DEF.gfx, saved && saved.gfx), rec: (saved && saved.rec) || null };
       // 1ª vez (ou recomendação de uma versão antiga): detecta a máquina, mas NÃO aplica: a pergunta aparece no menu.
       // Se a qualidade atual já é a recomendada, não há o que perguntar.
       if (!this.s.rec || this.s.rec.v !== REC_VERSION) {
@@ -188,6 +189,8 @@
     },
     save() { try { localStorage.setItem(KEY(), JSON.stringify(this.s)); } catch (e) { } },
     get g() { return this.s.gfx; },
+    // direção: multiplicador do giro do volante em alta velocidade (kart.js). 0,3 = bem pesado; 1 = como era antes
+    steerSens() { const v = this.s && this.s.ctl ? +this.s.ctl.steer : DEF.ctl.steer; return Math.max(0.3, Math.min(1.2, (isFinite(v) ? v : DEF.ctl.steer) / 100)); },
     // ---------- consultas usadas pelo jogo ----------
     autoPerf() { return this.s.gfx.preset === 'auto'; },                       // resolução adaptativa e "modo leve" automático
     fixedDpr() { const r = this.s.gfx.res; return r === 'auto' ? 0 : Math.min(parseFloat(r), Math.max(1, devicePixelRatio)); },
@@ -278,6 +281,11 @@
       if (!this.s) this.load(); this.apply();
       const vol = [['master', 'Volume geral'], ['engine', 'Motores'], ['sfx', 'Efeitos (batidas, derrapagem, turbo)'], ['ui', 'Interface e avisos'], ['amb', 'Ambiente e torcida']];
       $('setVol').innerHTML = vol.map(([k, t]) => '<label class="slider"><span>' + t + '</span><input type="range" min="0" max="100" step="1" data-vol="' + k + '"><output></output></label>').join('');
+      // ---------- aba Controles: sensibilidade da direção ----------
+      $('setCtl').innerHTML = '<label class="slider"><span>Sensibilidade da direção</span><input type="range" min="30" max="120" step="5" data-ctl="steer"><output></output></label>' +
+        '<p class="ctlHint">Menos = o kart vira com mais calma em alta velocidade e o volante "anda" até o lado em vez de virar de uma vez. 100% = como era antes.</p>';
+      $('setCtl').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { this.s.ctl[inp.dataset.ctl] = +inp.value; inp.nextElementSibling.textContent = inp.value + '%';
+        inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); this.save(); }));
       // ---------- aba Gráficos ----------
       // 1) Qualidade: régua com os 5 níveis (+ Automática) e uma frase dizendo o que o nível faz
       // 2) Na tela: chaves liga/desliga do dia a dia
@@ -337,7 +345,7 @@
         else el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => set(b.dataset.v)));
       });
       // restaurar padrão = volumes padrão + a qualidade recomendada para esta máquina (a detecção continua salva)
-      $('setReset').addEventListener('click', () => { const rec = this.s.rec; this.s = JSON.parse(JSON.stringify(DEF)); this.s.rec = rec;
+      $('setReset').addEventListener('click', () => { const rec = this.s.rec; this.s = JSON.parse(JSON.stringify(DEF)); this.s.rec = rec;   // (volumes, direção e gráficos)
         if (rec) { Object.assign(this.s.gfx, PRESETS[rec.preset]); this.s.gfx.preset = rec.preset; rec.auto = true; }
         this.save(); this.apply(); this.sync(); UI.toast('Configurações padrão restauradas', 1500); });
       $('recAgain').addEventListener('click', () => this.redetect());
@@ -347,11 +355,12 @@
 
       this.sync();
     },
-    tab(t) { $('setTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.v === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('setVol').hidden = t !== 'vol'; $('setGfx').hidden = t !== 'gfx'; },
+    tab(t) { $('setTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.v === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $('setVol').hidden = t !== 'vol'; $('setGfx').hidden = t !== 'gfx'; if ($('setCtl')) $('setCtl').hidden = t !== 'ctl'; },
     // opts.back: modal para voltar ao fechar (a Pausa)
     open(opts) { if (window.Sfx) Sfx.unlock(); this.sync(); UI.openModal('settingsModal', opts); },
     sync() {
       $('setVol').querySelectorAll('input').forEach(inp => { inp.value = this.s.vol[inp.dataset.vol]; inp.nextElementSibling.textContent = inp.value + '%'; inp.style.setProperty('--p', inp.value + '%'); });
+      if ($('setCtl')) $('setCtl').querySelectorAll('input').forEach(inp => { inp.value = this.s.ctl[inp.dataset.ctl]; inp.nextElementSibling.textContent = inp.value + '%'; inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); });
       $('setGfx').querySelectorAll('[data-g]').forEach(el => { const id = el.dataset.g, cur = this.s.gfx[id];
         if (el.classList.contains('sw')) { el.classList.toggle('on', !!cur); el.setAttribute('aria-checked', !!cur); return; }
         const val = String(cur); el.querySelectorAll('button').forEach(b => { const on = b.dataset.v === val; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); });

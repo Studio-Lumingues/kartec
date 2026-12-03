@@ -407,6 +407,10 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       for (let i = 0; i < N; i++) C2[i] = (H[(i + 3) % N] - 2 * H[i] + H[(i - 3 + N) % N]) / (9 * sg * sg);
       tr.curvAt = u => C2[((Math.round(u) % N) + N) % N]; }
     tr.busy = [];   // trechos sem adereços (props.js)
+    // ---------- trechos em que a pista GIRA (def.warp: parede / saca-rolha; js/mundo/warp.js) ----------
+    // A física continua plana; o asfalto desses trechos é desenhado girado e o main.js gira karts/itens/câmera ao desenhar.
+    tr.warp = window.Warp && def.warp ? Warp.create(tr, def) : null;
+    if (tr.warp) { tr.hoverAt = i => tr.warp.hoverAt(i); tr.warp.zones.forEach(z => tr.busy.push([z.a - 12, z.b + 12])); }
     const nearTrack = (p, m) => { for (let i = 0; i < N; i += 3) if (Math.hypot(S[i].x - p.x, S[i].z - p.z) < m) return true; return false; };
     const inside = (x, z) => { let c = false; for (let i = 0, j = N - 1; i < N; j = i++) { const a = S[i], b = S[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
     tr.nearTrack = nearTrack;
@@ -472,7 +476,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     function strip(a, b, y, o) {
       const nx = o.nx || 1, pos = [], col = [], uv = [], idx = [], C = nx + 1, cc = new THREE.Color();
       for (let i = 0; i <= N; i++) { const k = i % N;
-        for (let c = 0; c <= nx; c++) { const f = c / nx, off = a + (b - a) * f, p = side(k, off, y + (o.prof ? o.prof(o.flipU ? 1 - f : f) : 0) + (o.flat ? H[k] : hAt(k))); pos.push(p.x, p.y, p.z);
+        for (let c = 0; c <= nx; c++) { const f = c / nx, off = a + (b - a) * f, p = side(k, off, y + (o.prof ? o.prof(o.flipU ? 1 - f : f) : 0) + (o.flat ? H[k] : hAt(k))); if (tr.warp) tr.warp.mapNode(k, p); pos.push(p.x, p.y, p.z);
           uv.push((o.flipU ? 1 - f : f) * o.uSpan, LACC[i] / o.vLen);
           const v = o.col ? o.col(k, f) : 1; if (typeof v === 'number') cc.setRGB(v, v, v); else cc.setRGB(v[0], v[1], v[2]); col.push(cc.r, cc.g, cc.b); } }
       for (let i = 0; i < N; i++) { if (o.skip && o.skip(i)) continue; for (let c = 0; c < nx; c++) { const p0 = i * C + c, p1 = p0 + C; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); } }
@@ -1034,7 +1038,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     // RAMPAS DE TURBO: as rampas (def.ramps) continuam lá, mas o topo é o painel de LEDs e passar por cima dá o
     // turbo (ver "rampas de salto" abaixo). As plataformas que ficavam logo depois de uma rampa (até o fim da cunha
     // + 60 m) saem, para não ficar dois boosts colados.
-    const padList = (() => { const sgM = L.length / N, rs = (def.ramps || []).map(([i, o, w, len]) => ({ i, o, len: len || 0 }));
+    const padList = (() => { const sgM = L.length / N, rs = (def.ramps || []).filter(r => r[5] !== 'salto').map(([i, o, w, len]) => ({ i, o, len: len || 0 }));
       const after = pi => rs.some(r => { const d = (((pi - r.i) % N) + N) % N; return d * sgM <= r.len + 60; });
       const kept = (def.pads || []).filter(([pi]) => !after(pi));
       if (rs.length) console.info('[boost] ' + rs.length + ' rampa(s) de turbo; ' + ((def.pads || []).length - kept.length) + ' boost(s) logo depois de rampa removido(s)');
@@ -1067,7 +1071,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     const rampSideM = new THREE.MeshLambertMaterial({ color: 0x9aa3b8, map: TX.get('stripes', 1, 1), side: THREE.DoubleSide });
     const rampLipM = new THREE.MeshBasicMaterial({ color: 0xffe27a }); rampLipM.userData.unique = true;
     const segM = L.length / N;
-    def.ramps.forEach(([i, o, w, len, h]) => {
+    def.ramps.forEach(([i, o, w, len, h, kind]) => {   // kind 'salto': rampa de salto comum (sem turbo), usada nos atalhos do Parque Sakura
       const c = side(i, o, 0), fx = T[i].x, fz = T[i].z, th = Math.atan2(fx, fz);
       w = w || 2 * W; const hw = w / 2, base = hAt(i), grade = (hAt(i + len / segM) - base) / len;
       const geo = (P, F, UV) => { const g = new THREE.BufferGeometry(), pos = [], uv = [];
@@ -1081,7 +1085,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       const lip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.16, 0.4), rampLipM); lip.position.set(0, h + grade * len + 0.02, len - 0.2); lip.rotation.x = -Math.atan(h / len + grade);
       [top, sides].forEach(m => { m.castShadow = true; m.receiveShadow = true; grp.add(m); }); grp.add(lip); add(grp);
       // RAMPA DE TURBO: o topo vira o mesmo painel de LEDs das plataformas (material próprio só para o tamanho da grade)
-      { top.visible = false;
+      if (kind !== 'salto') { top.visible = false;
         const rU = {}; Object.keys(padU).forEach(k => { rU[k] = padU[k]; });
         rU.uSize = { value: new THREE.Vector3(w, PAD_H, len) }; rU.uCols = { value: Math.max(8, Math.round(PB.COLS * w / PAD_W)) };
         const rM = padM.clone(); rM.uniforms = rU; rM.userData.unique = true;
@@ -1115,7 +1119,10 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       tr.wallAt = (bi, lat) => { if (Math.sign(lat) === inSide[((bi % N) + N) % N]) return 1e9;   // miolo: livre
         if (tr.shortcuts.length) { const x = S[bi].x + T[bi].z * lat, z = S[bi].z - T[bi].x * lat; if (shortcutDist(x, z) < 3) return 1e9; }
         return tr.WALL; }; }
-    ({ terrain, waterTest } = buildClassic());
+    // cada pista tem o próprio "construtor de mundo": def.theme 'parque' = Parque Sakura (js/mundo/parque.js)
+    ({ terrain, waterTest } = def.theme === 'parque' && window.ParqueSakura
+      ? ParqueSakura.build({ tr, def, scene, add, S, T, W, N, CB, side, hAt, elevAt, H, rnd, LO, MID, LACC, GS, RAD, inside, strip, groundPlane, plants, glowSpr, makeSpriteBatch, PHONG_ORIG, grassTone, rampAt: p => rampAt(p) })
+      : buildClassic());
     const bb = L.bbox; tr.BOUND = Math.max(Math.abs(bb.x0), Math.abs(bb.x1), Math.abs(bb.z0), Math.abs(bb.z1)) + tr.WALL + 10;
     tr.inWater = waterTest;
 
@@ -1162,7 +1169,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     tr.obstacleHit = (p) => {
       for (const o of tr.obstacles) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), R = o.r + 1.4;
         if (o.lowOnly !== undefined && p.y > o.lowOnly) continue;
-        if (d < R && d > 1e-4) return { x: o.x + dx / d * R, z: o.z + dz / d * R, nx: -dx / d, nz: -dz / d }; }
+        if (d < R && d > 1e-4) return { x: o.x + dx / d * R, z: o.z + dz / d * R, nx: -dx / d, nz: -dz / d, o }; }
       return null;
     };
 

@@ -246,6 +246,30 @@ Antes de cada corrida você escolhe as regras:
 
 <br>
 
+
+### 🌸 Pista nova: PARQUE SAKURA
+
+<div align="center">
+<img src="docs/manual/parque-sakura-ponte.jpg" alt="Parque Sakura: ponte do lago de carpas" width="90%">
+
+<i>Parque temático com cerejeiras, pagodes, portais torii, lanternas de papel e roda-gigante, em tons quentes de fim de tarde.</i>
+</div>
+
+<br>
+
+- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). Ele **sobe pela parede** da curva grande e dá uma **volta inteira** no saca-rolha do **Túnel do Dragão**. A câmera gira junto com você.
+- 💥 **Batida que dá turbo:** no hover, bater em outro kart ou nos **pilares dourados** da pista dá um turbo na hora (e uma girada).
+- 🤫 **Dois atalhos difíceis:** duas **rampas** na beira da pista lançam o kart para a **ponte vermelha do lago de carpas** e para a **passarela do jardim zen**. Para pousar, chegue **reto e no embalo** (quase na velocidade máxima). Pulo fraco cai na água ou na areia!
+
+<div align="center">
+<img src="docs/manual/parque-sakura-tunel.jpg" alt="Túnel do Dragão" width="70%">
+
+<sub><i>De cabeça para baixo no Túnel do Dragão.</i></sub>
+</div>
+
+> [!NOTE]
+> 🎮 **Direção muito sensível?** Em **Configurações › Controles** dá para ajustar a **sensibilidade da direção** (padrão 70%; 100% = como era antes).
+
 ---
 
 ## 🧚 07 · A LARGADA

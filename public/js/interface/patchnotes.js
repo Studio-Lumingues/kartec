@@ -11,7 +11,15 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Gráficos sob medida para a sua máquina', items: [
+    { at: 'auto', title: 'Pista nova: Parque Sakura, e direção mais suave', items: [
+      'Parque Sakura: parque temático com cerejeiras, pagodes, portais torii, lanternas de papel e roda-gigante',
+      'Trechos de hover: o kart flutua, sobe pela parede da curva e dá uma volta inteira no saca-rolha do Túnel do Dragão, com a câmera girando junto',
+      'No hover, bater em outro kart ou nos pilares dourados da pista dá um turbo',
+      'Dois atalhos difíceis: chegue reto e no embalo nas rampas laterais para pousar na ponte do lago de carpas ou na passarela do jardim zen. Pulo fraco cai na água ou na areia',
+      'Direção menos sensível: o volante vai até o lado aos poucos e o kart vira com mais calma em alta velocidade',
+      'Configurações > Controles: ajuste a sensibilidade da direção do seu jeito'
+    ] },
+    { at: '2026-11-17T19:54:13-03:00', title: 'Gráficos sob medida para a sua máquina', items: [
       'Na primeira vez que você abre o jogo, ele testa a sua máquina e pergunta se você quer usar a qualidade que roda liso nela',
       'A resposta fica salva no navegador: a pergunta não aparece de novo',
       'Se a corrida ficar pesada, o jogo baixa a qualidade um nível sozinho e avisa',
