@@ -271,6 +271,8 @@
   // paleta de céu "de festa": dia azul-piscina, entardecer rosa/laranja, noite roxa (nunca preta)
   const DN = SkyKit.DN, dnMix = SkyKit.dnMix;   // paleta do céu (js/mundo/sky.js): igual no jogo e no lobby
   const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _c4 = new THREE.Color(), TUN_LIGHT = new THREE.Color(0xffe6bf);
+  // tons quentes (pistas com def.warm): misturados por cima da paleta do dia, então a noite continua noite
+  const WARM = { top: new THREE.Color(0x8fb4e0), mid: new THREE.Color(0xf3c9a4), hor: new THREE.Color(0xf6d2ae), sun: new THREE.Color(0xffc68a), hS: new THREE.Color(0xffe0c0), hG: new THREE.Color(0x8a6a48) };
 
   const _sL = new THREE.Vector3(), _sF = new THREE.Vector3(), _sC = new THREE.Vector3(), _sR = new THREE.Vector3(), _sU = new THREE.Vector3();
   const Env = {
@@ -322,6 +324,8 @@
       const a = this.dayT * 6.2832; this.SUNDIR.set(Math.sin(a) * 0.85, -Math.cos(a), 0.45).normalize();
       const e = this.SUNDIR.y; this.nightF = sm((0.08 - e) / 0.28);
       dnMix(DN.top, e, _c1); dnMix(DN.mid, e, _c2); dnMix(DN.hor, e, _c3);
+      // pista com tom próprio (def.warm, 0..1): céu e névoa puxam um pouco para pêssego/dourado (sem exagero)
+      const WM = ((this.def && this.def.warm) || 0) * (1 - 0.85 * this.nightF); if (WM) { _c1.lerp(WARM.top, WM * 0.35); _c2.lerp(WARM.mid, WM * 0.5); _c3.lerp(WARM.hor, WM * 0.55); }
       this.paintSky();
       this.scene.fog.color.copy(_c3); this.scene.background.copy(_c3);
       const sunI = 0.95 * sm((e + 0.02) / 0.32), moonI = 0.32 * sm((-e - 0.02) / 0.25), sun = this.sun;
@@ -334,7 +338,7 @@
         const tx = 2 * SB / (this.smap || CFG.PERF.SHADOW_MAP), a = Math.round(c.dot(_sR) / tx) * tx, b = Math.round(c.dot(_sU) / tx) * tx, z = c.dot(Ld);
         c.copy(_sR).multiplyScalar(a).addScaledVector(_sU, b).addScaledVector(Ld, z);
         sun.target.position.copy(c); sun.position.copy(c).addScaledVector(Ld, this.soff || 220); }
-      if (sunI >= moonI) { sun.intensity = sunI; dnMix(DN.sun, e, sun.color); }
+      if (sunI >= moonI) { sun.intensity = sunI; dnMix(DN.sun, e, sun.color); if (WM) sun.color.lerp(WARM.sun, WM * 0.4); }
       else { sun.intensity = moonI; sun.color.set(0x9db4ff); }
       // dentro do túnel a luz do céu cai (suave nas bocas) e os faróis acendem
       const P0 = window.Game && Game.player, shade = track && track.shadeAt && P0 ? track.shadeAt(focus, P0.idx) : 0; this.shade = shade;
@@ -344,6 +348,7 @@
       // -> era o congelamento na virada do dia para a noite (e na entrada do túnel ao entardecer).
       // Com a luz fraca a sombra já some sozinha (ela só escurece a parte que essa luz ilumina).
       this.hemi.intensity = (0.32 + 0.48 * sm((e + 0.15) / 0.45)) * (1 - 0.45 * shade); dnMix(DN.hS, e, this.hemi.color); dnMix(DN.hG, e, this.hemi.groundColor);
+      if (WM) { this.hemi.color.lerp(WARM.hS, WM * 0.35); this.hemi.groundColor.lerp(WARM.hG, WM * 0.3); }
       // dentro do túnel: as luminárias do teto viram uma luz ambiente quente e moderada (nem breu à noite, nem clarão de dia)
       if (shade > 0.01) { this.hemi.intensity = Math.max(this.hemi.intensity, 0.55 * shade); this.hemi.color.lerp(TUN_LIGHT, 0.7 * shade); }
       dnMix(DN.tint, e, _c4); this.mountains.material.color.copy(_c4); dnMix(DN.cloud, e, this.cloudM.color);
@@ -459,6 +464,7 @@
       const dens = window.Settings ? Settings.sceneryDensity() * (this.lite && Settings.autoPerf() ? 0.6 : 1) : (this.lite ? CFG.FILL.LITE_DENSITY : CFG.FILL.DENSITY);
       this.fill = Toon.during(() => Scenery.build(this.track, def, root, { density: dens }));
       Fx.init(scene);
+      if (window.PBatch) PBatch.warp = this.track.warp || null;          // partículas desenhadas já giradas nos trechos de parede/saca-rolha
       if (window.Items) Items.build(scene, this.track, def, { enabled: true });   // caixas de item (solo e online; no online os eventos vão pela rede)
       scene.add(camera); Fx.cam = camera; UI.Fairy.build(camera); Cine.build(camera); Cine.hide(true);
       if (opts && opts.online) {
@@ -516,7 +522,7 @@
     },
     dispose() {
       if (!this.scene) return;
-      this.scene.remove(camera);
+      this.scene.remove(camera); if (window.PBatch) PBatch.warp = null;
       if (window.Items) Items.dispose();                              // tira caixas/itens da cena antes de limpar geometrias
       (this.karts || []).forEach(k => k && !k._handedOff && k.m.pilot && k.m.pilot.dispose());
       if (this.fill) { this.fill.dispose(); this.fill = null; }
@@ -552,6 +558,8 @@
       if (!isPlayer) return;
       const S = UI.Sfx;
       if (ev === 'boost' || ev === 'miniTurbo') S.boost();
+      else if (ev === 'spinBoost') { S.bump(6); S.boost(); this.cam.shake = Math.min(0.5, (this.cam.shake || 0) + 0.25); }   // batida que dá turbo (hover)
+      else if (ev === 'hoverOn') { if (S.tone) try { S.tone(320, 880, 0.35, 'sine', 0.06); S.tone(480, 1320, 0.3, 'triangle', 0.04); } catch (e) { } }
       else if (ev === 'trick') { if (S.trick) S.trick(); }
       else if (ev === 'trickLand') { if (S.trickLand) S.trickLand(); else S.boost(); this.cam.shake = Math.min(0.5, (this.cam.shake || 0) + 0.22); }
       else if (ev === 'curtain') waterFlash();
@@ -921,7 +929,7 @@
       if (!this.scene || this.state === 'round' || this.state === 'podium') return;   // a corrida acabou neste quadro
       tr.update(dt, performance.now() / 1000);
       Fx.step(dt);
-      Env.step(dt, this.state === 'showcase' && this.sc ? this.sc.focus : P.pos, tr, this.karts);   // no showcase: sombras/luz onde a câmera está olhando
+      Env.step(dt, this.state === 'showcase' && this.sc ? this.sc.focus : (tr.warp ? (tr.warp.world(P.pos, P.idx, this._wFocus || (this._wFocus = new THREE.Vector3())), this._wFocus) : P.pos), tr, this.karts);   // no showcase: sombras/luz onde a câmera está olhando; pista que gira: onde o kart é desenhado
       if (this.fill) this.fill.update(dt, camera.position, Env.fogFar);
       this.kartLod(dt);
       UI.Fairy.step(dt, camera); Cine.step(dt, camera);
@@ -1229,11 +1237,15 @@
       if (this.state === 'intro' && Intro.phase === 'film') renderer.render(Intro.scene, Intro.cam);
       else if (this.state === 'intro' || this.state === 'menu' || this.state === 'garage' || this.state === 'lobby') { if (Showroom.render) Showroom.render(renderer); else renderer.render(Showroom.scene, Showroom.cam); }   // vitrine: com profundidade de campo (showroom.js)
       else if (this.state === 'podium') renderer.render(Podium.scene, Podium.camera);
-      else if (this.scene) { this.cullTrack(); this.kartCull();
+      else if (this.scene) {
+        // pista que gira (parede / saca-rolha): karts, itens e câmera vão para o lugar "de verdade" só durante o desenho
+        const WP = this.track && this.track.warp; if (WP) WP.pre(this, camera);
+        this.cullTrack(); this.kartCull();
         if (postFX && this.player) { camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, p = this.state === 'showcase' && this.sc ? this.sc.focus : this.player.pos;   // foco do desfoque: seu kart (no showcase: o ponto que a câmera mira)
           postFX.focus = Math.max(4, -((p.x - e[12]) * e[8] + (p.y - e[13]) * e[9] + (p.z - e[14]) * e[10])); }
         if (postFX && postFX.ok && (!this.lite || this.state === 'showcase') && !(window.Settings && Settings.postfxMode() === 'off')) postFX.render(this.scene, camera); else renderer.render(this.scene, camera); this.drawSpeedo(); this.rivalTag();
-        if (Shot.want) Shot.take(renderer.domElement, CFG.TRACKS[this.curTrack]); }   // F9: print da pista (logo depois de desenhar, antes do quadro ser apagado)
+        if (Shot.want) Shot.take(renderer.domElement, CFG.TRACKS[this.curTrack]);   // F9: print da pista (logo depois de desenhar, antes do quadro ser apagado)
+        if (WP) WP.post(camera); }
       if (!this.scene || this.state === 'intro' || this.state === 'menu' || this.state === 'garage' || this.state === 'lobby' || this.state === 'podium') { const t = $('rivalTag'); if (t && !t.hidden) t.hidden = true; }
     },
     // placa (posição + nome) acima do piloto que está logo à frente de você; só ele tem placa

@@ -456,6 +456,7 @@
     const N = tr.N, T = tr.T, busy = new Uint8Array(N), mark = (c, r) => { for (let d = -r; d <= r; d++) busy[((c + d) % N + N) % N] = 1; };
     const st = def.startIdx != null ? def.startIdx : (tr.startIdx || 0);
     mark(st, Math.round(N * 0.05)); (def.bridges || []).forEach(b => mark(b, 22)); (def.pads || []).forEach(p => mark(p[0], 8)); (def.ramps || []).forEach(p => mark(p[0], 14));
+    (tr.busy || []).forEach(([a, b]) => { for (let i = a; i <= b; i++) busy[((i % N) + N) % N] = 1; });   // trechos girados (parede/saca-rolha) e afins
     const curv = i => { const a = T[(i - 4 + N) % N], b = T[(i + 4) % N]; return Math.abs(Math.atan2(Math.sin(Math.atan2(b.x, b.z) - Math.atan2(a.x, a.z)), Math.cos(Math.atan2(b.x, b.z) - Math.atan2(a.x, a.z)))) / 8; };
     const out = [], R = def.itemRows || C.ROW_COUNT, win = Math.round(N / R * 0.3);
     for (let k = 0; k < R; k++) {

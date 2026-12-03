@@ -102,6 +102,11 @@ window.CFG = {
   // Menor = direção mais pesada; igual ao SPEED_MULT = curvas com o mesmo raio de antes.
   TURN_MULT: 1.5,
 
+  // DIREÇÃO DO JOGADOR (kart.js): RAMP = quanto o "volante" anda por segundo até o lado (4,5 = ~0,22 s até o fim);
+  // RETURN = quanto ele volta ao centro por segundo; SENS = sensibilidade padrão em alta velocidade (Configurações › Controles
+  // muda isso; 1 = como era antes). Devagar o giro continua cheio para manobrar.
+  STEER: { RAMP: 4.5, RETURN: 9, SENS: 0.7 },
+
   // ---------- física do kart (unidades: metros e segundos; valores de base, antes do SPEED_MULT) ----------
   PHYS: {
     MAX: 52,          // velocidade máxima normal (m/s) -> ~135 km/h no velocímetro (antes 46 / ~120 km/h)
@@ -128,7 +133,7 @@ window.CFG = {
     //  PAD_KICK / MT_KICK1 / MT_KICK2 / TRICK_KICK: impulso instantâneo (fração da máxima) da plataforma, mini-turbo
     //  azul / laranja e da manobra no ar
     OVER_DRAG: 0.3, BOOST_TOP: 1.5, TOP_HARD: 1.8,
-    PAD_KICK: 0.2, MT_KICK1: 0.07, MT_KICK2: 0.12, TRICK_KICK: 0.1
+    PAD_KICK: 0.2, MT_KICK1: 0.07, MT_KICK2: 0.12, TRICK_KICK: 0.1, SPIN_KICK: 0.12   // SPIN_KICK: turbo da batida nos trechos de hover (rival ou pilar-pula-pula)
   },
 
   // ---------- inteligência artificial ----------
@@ -190,6 +195,28 @@ window.CFG = {
       // Na terra o kart anda a ~90% da velocidade: compensa (~1 s) sem quebrar a corrida. Os bots seguem pela pista.
       shortcuts: [[630, 700, -1, 78], [454, 530, -1, 86], [300, 370, -1, 86]],
       sky: { fog: 0xdbe9f8 }, fogFar: 1500   // distância de visão: a névoa fecha aqui e nada além dela é desenhado (CFG.FOG)
+    },
+    {
+      // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista gira
+      // (def.warp: o kart sobe na parede da curva e depois passa por um saca-rolha de 360° dentro do Túnel do Dragão),
+      // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
+      id: 'sakura', name: 'Parque Sakura', theme: 'parque',
+      desc: 'Parque temático com cerejeiras, pagodes e lanternas. Ande na parede, gire no Túnel do Dragão e salte para os atalhos.',
+      W: 20, N: 770, startIdx: 30, time: 0.6, warm: 1,
+      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',70,60],['S',110],['L',160,100],['S',170],['R',90,70],['S',90],['L',70,140],['S',40],['S',300],['L',110,90],['S',42.7],['R',80,80],['S',45],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
+      // relevo: plano no parque; os dois trechos de hover ficam num elevado de 9 m (a pista girada não encosta no chão)
+      elev: [[0,0],[120,0],[250,0],[276,9],[356,9],[382,0],[466,0],[497,9],[566,9],[594,0],[700,0],[769,0]],
+      // pista que gira: a/b = nós; roll = graus (80 = parede; 360 = saca-rolha); R = altura do eixo do giro (m); ease = nós da entrada/saída
+      warp: [{ a: 270, b: 356, roll: 80, R: 34, ease: 18, kind: 'wall' }, { a: 502, b: 564, roll: 360, R: 24, kind: 'roll' }],
+      // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
+      bumpers: [[300, 7], [318, -8], [334, 4], [518, -6], [534, 7], [550, -2]],
+      pads: [[100, 6], [430, -5], [610, 0], [730, 6]],
+      // rampas dos atalhos (na beira da pista, mira reta): quem pula com embalo cai na ponte/passarela; quem pula fraco cai no lago/areia
+      ramps: [[157, -13, 9, 14, 2.6], [662, 13, 9, 14, 2.6]],
+      // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
+      skycuts: [{ ramp: 0, kind: 'bridge', H: 5.5, hw: 6 }, { ramp: 1, kind: 'walk', H: 5.5, hw: 6 }],
+      itemRows: 5,
+      sky: { fog: 0xf3d2b0 }, fogFar: 1400
     }
   ]
 };

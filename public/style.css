@@ -480,6 +480,7 @@ body.cursorIdle, body.cursorIdle * { cursor: none !important; }
 #setTabs { margin: 2px 0 12px; }
 .setPane { display: grid; gap: 12px; max-height: min(58vh, 520px); overflow-y: auto; padding-right: 4px; }
 .setPane[hidden] { display: none; }
+.ctlHint { margin: 0; font: 700 13px var(--ui); color: var(--ink-2); line-height: 1.35; }
 .slider { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(140px, 1.6fr) 48px; align-items: center; gap: 12px; font-weight: 800; color: var(--ink); }
 .slider output { font: 900 15px var(--ui); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
 .slider input[type="range"] { -webkit-appearance: none; appearance: none; height: 14px; border-radius: 999px; border: 3px solid var(--ink); outline: none;

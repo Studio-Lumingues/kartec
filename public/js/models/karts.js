@@ -335,8 +335,8 @@
     const group = new THREE.Group(), pivot = new THREE.Group(), body = new THREE.Group(); group.add(pivot); pivot.add(body);
     meshesFor(tpl.bodyParts).forEach(me => body.add(me));
     // rodas
-    const fw = [], rolls = []; let fork = null;
-    tpl.wheels.forEach(w => { const p = new THREE.Group(); p.position.copy(w.hub); pivot.add(p); const roll = new THREE.Group(); p.add(roll);
+    const fw = [], rolls = [], hubs = []; let fork = null;   // hubs: cubo de cada roda (o modo hover deita a roda: kart.js)
+    tpl.wheels.forEach(w => { const p = new THREE.Group(); p.position.copy(w.hub); p.userData.r = w.r; hubs.push(p); pivot.add(p); const roll = new THREE.Group(); p.add(roll);
       meshesFor(w.parts).forEach(me => roll.add(me)); rolls.push({ g: roll, r: w.r * 0.8 });
       if (w.steer === 1) fw.push(p); else if (w.steer === 2) fork = p; });
     // volante (kart: gira com a direção e leva as mãos) / manoplas fixas (moto)
@@ -489,7 +489,7 @@
 
     const m = {
       group, pivot, body, blob, headL, headGlows, spec, pilot, def,
-      fw, rolls, flames, headLens: lensPos.map(l => l.lens), neons: [], lamps, setLamps, lampFront: new THREE.Vector3(0, 6.0, front + 1.5), lampAim: new THREE.Vector3(0, 0, front + 16),
+      fw, rolls, hubs, flames, headLens: lensPos.map(l => l.lens), neons: [], lamps, setLamps, lampFront: new THREE.Vector3(0, 6.0, front + 1.5), lampAim: new THREE.Vector3(0, 0, front + 16),
       // calor do escapamento (0..1): cor de metal superaquecido + brilho na ponta
       setHeat(h, t) { heatU.uHeat.value = h; heatU.uT.value = t || 0; heatGlowM.opacity = Math.max(0, h - 0.25) * 0.7 * (0.9 + 0.1 * Math.sin((t || 0) * 19)); emberSprites.forEach(e => { e.material.opacity = Math.max(0, h - 0.15) * 0.85 * (0.85 + 0.15 * Math.sin((t || 0) * 23)); e.visible = h > 0.02; }); fireU.uT.value = t || 0; heatParts.forEach(p => { p.visible = h > 0.01; }); },
       rear: tpl.rear, lean: tpl.lean, moto: tpl.moto, steerRig, hands, mats: { paint: paint || matFor(tpl.bodyParts[0]) }, paint: paint || matFor(tpl.bodyParts[0]),
@@ -532,9 +532,9 @@
     const group = new THREE.Group(), pivot = new THREE.Group(), body = new THREE.Group(); group.add(pivot); pivot.add(body);
     const add = (g, m, x, y, z, p) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); (p || body).add(o); return o; };
     add(GEO.rbox(moto ? 0.9 : 2.6, 0.7, moto ? 4.6 : 5.6, 0.25, 2), paint, 0, 1.2, 0);
-    const fw = [], rolls = [];
+    const fw = [], rolls = [], hubs = [];
     (moto ? [[0, 2.0, 0.9], [0, -2.0, 0.9]] : [[1.5, 1.8, 0.7], [-1.5, 1.8, 0.7], [1.6, -1.8, 0.8], [-1.6, -1.8, 0.8]]).forEach(([x, z, r], i) => {
-      const p = new THREE.Group(); p.position.set(x, r, z); pivot.add(p); const roll = new THREE.Group(); p.add(roll);
+      const p = new THREE.Group(); p.position.set(x, r, z); p.userData.r = r; hubs.push(p); pivot.add(p); const roll = new THREE.Group(); p.add(roll);
       add(new THREE.CylinderGeometry(r, r, 0.6, 18).rotateZ(Math.PI / 2), rub, 0, 0, 0, roll); rolls.push({ g: roll, r: r * 0.8 }); if (z > 0) fw.push(p); });
     const hands = [1, -1].map(s => { const o = new THREE.Object3D(); o.position.set(s * 0.45, 2.1, 1.0); body.add(o); return o; });
     const feet = [1, -1].map(s => { const o = new THREE.Object3D(); o.position.set(s * 0.4, 1.0, 1.5); body.add(o); return o; });
@@ -543,7 +543,7 @@
     group.scale.setScalar(0.8);
     let pilot = null;
     if (opts.pilot !== false && window.Pilot) { pilot = Pilot.create(spec); pilot.attach(body, { seat: V(0, 1.9, -0.6), scale: 1.6, hands, feet }); pilot.update(0, {}); }
-    return { group, pivot, body, blob, headL: null, headGlows: [], spec, pilot, def, fw, rolls, flames: [], headLens: [], neons: [], lamps: { flares: [], beams: [], pool: null }, setLamps() { },
+    return { group, pivot, body, blob, headL: null, headGlows: [], spec, pilot, def, fw, rolls, hubs, flames: [], headLens: [], neons: [], lamps: { flares: [], beams: [], pool: null }, setLamps() { },
       rear: { x: moto ? 0.45 : 1.6, z: -1.8 }, lean: moto ? 0.42 : -0.12, moto, steerRig: null, mats: { paint }, paint,
       setColor(hex) { paint.color.set(hex); spec.color = hex; },
       setPilot(s) { Object.assign(spec, s, { accessory: 'none' }); if (pilot) pilot.setColors(spec); },

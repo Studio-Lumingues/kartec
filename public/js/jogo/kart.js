@@ -158,6 +158,8 @@
       this.mesh.userData.noOutline = true; this.mesh.userData.dynamic = true; scene.add(this.mesh); this.hw = 0;
     }
     put(i, x, y, z, sx, sy, rot, r, gg, b, a, vx, vy, vz, fr, ex) {
+      // pista que gira (warp.js): a partícula vive no espaço plano da física e é desenhada no lugar girado
+      const WP = PBatch.warp; if (WP) { const o = WP.particle(x, y, z, vx || 0, vy || 0, vz || 0); if (o) { x = o.x; y = o.y; z = o.z; vx = o.vx; vy = o.vy; vz = o.vz; } }
       const P = this.P.array, C = this.C.array, S = this.S.array, V = this.V.array, j = i * 3, k = i * 4;
       P[j] = x; P[j + 1] = y; P[j + 2] = z; S[j] = sx; S[j + 1] = sy; S[j + 2] = rot; V[j] = vx || 0; V[j + 1] = vy || 0; V[j + 2] = vz || 0;
       C[k] = r; C[k + 1] = gg; C[k + 2] = b; C[k + 3] = a; this.F.array[i] = fr || 0; this.E.array[i] = ex || 0; if (i >= this.hw) this.hw = i + 1;
@@ -166,6 +168,7 @@
     commit() { this.g.instanceCount = this.hw; [this.P, this.C, this.S, this.V, this.F, this.E].forEach(a => { a.needsUpdate = true; }); }
     dispose() { if (this.mesh.parent) this.mesh.parent.remove(this.mesh); this.g.dispose(); this.mat.dispose(); }
   }
+  PBatch.warp = null;   // main.js liga com o tr.warp da pista atual
   window.PBatch = PBatch;
 
   // ---------- texturas das partículas (geradas em canvas) ----------
@@ -467,11 +470,22 @@
     update(dt, inp, racing) {
       const tr = this.track, N = tr.N, W = tr.W;
       const up = racing && inp.up && (!this.finished || this.speed < P.MAX * 0.72), down = racing && inp.down && !this.finished;   // terminou: segue em volta de comemoração
-      const steer = racing ? inp.steer : 0;
+      // DIREÇÃO DO JOGADOR: o teclado só dá 0 ou ±1, e o kart virava a taxa cheia na hora (muito sensível).
+      // Agora o "volante" anda até o lado (CFG.STEER.RAMP por segundo) e volta ao centro mais rápido (RETURN);
+      // um toque curto vira só um pouquinho. Em alta velocidade o giro é multiplicado pela sensibilidade escolhida
+      // em Configurações › Controles (Settings.steerSens); devagar (manobrando) o giro continua cheio.
+      const steerRaw = racing ? inp.steer : 0; let steer = steerRaw, steerK = 1;
+      if (this.isPlayer && !this.remote && !this.finished) {
+        const SC = CFG.STEER || {}, cur = this.steerIn || 0, back = steerRaw === 0 || (cur !== 0 && Math.sign(steerRaw) !== Math.sign(cur));
+        const rate = (back ? (SC.RETURN || 9) : (SC.RAMP || 4.5)) * dt;
+        this.steerIn = cur + Math.max(-rate, Math.min(rate, steerRaw - cur)); steer = this.steerIn;
+        const sens = window.Settings && Settings.steerSens ? Settings.steerSens() : (SC.SENS || 0.7);
+        steerK = 1 - (1 - sens) * Math.min(1, Math.abs(this.speed || 0) / (P.MAX * 0.55));
+      } else this.steerIn = steerRaw;
       // posição na pista
       const near = tr.nearest(this.pos, this.idx);
       this.prevIdx = this.idx; this.idx = near.i; this.frac = near.f;
-      const off = this.off = near.dist > W + 1.6 && !this.air;
+      const off = this.off = near.dist > W + 1.6 && !this.air && !(tr.pavedAt && tr.pavedAt(this.pos));   // pavedAt: ponte/passarela dos atalhos = piso de pista
       const dirt = this.dirt = off && !!(tr.dirtAt && tr.dirtAt(this.pos));             // atalho de terra batida: quase sem perda
       // cortinas d'água (Vale da Cascata): atravessar freia um pouco
       if (tr.curtains && this.idx !== this.prevIdx) { const a = (this.idx - this.prevIdx + N) % N;
@@ -524,14 +538,14 @@
       if (this.air) this.airT = (this.airT || 0) + dt;
       // Estilo MK World: com o volante para um lado o kart dá um rolamento lateral (parafuso); sem volante, um giro de 360 graus
       // no próprio eixo com o bico empinado. Um "pop" pequeno para cima dá tempo de ver a manobra.
-      if (this.air && dPress && !this.trick && this.airT < 0.5 && !this.finished) { const sd = steer < -0.3 ? -1 : steer > 0.3 ? 1 : 0;
+      if (this.air && dPress && !this.trick && this.airT < 0.5 && !this.finished) { const sd = steerRaw < -0.3 ? -1 : steerRaw > 0.3 ? 1 : 0;
         this.trick = true; this.trickT = 0; this.trickAnim = true; this.trickKind = sd ? 'roll' : 'spin'; this.trickDir = sd || (Math.random() < 0.5 ? -1 : 1);
         this.squash = -0.2; this.vy = Math.max(this.vy, 0) + (P.TRICK_POP || 2.2); this.trickStartFx = true; this.events('trick', this); }
       if (this.mtCool > 0) this.mtCool -= dt;
       // DRIFT SÓ COM ESTERÇO ATIVO: precisa da tecla de drift (Espaço/Shift) E de A/D (ou setas) pressionados no
       // mesmo instante. Em reta, sem virar, a tecla de drift é ignorada por completo (sem pulinho, sem faísca, sem carga).
-      const steering = Math.abs(steer) > 0.5;
-      if (!this.drifting && !this.air && wantD && steering && this.speed > 14 && !wet && !(this.driftCD > 0)) { this.drifting = true; this.driftDir = Math.sign(steer); this.driftSteer = steer; this.driftT = 0; this.driftCharge = 0; this.driftRot = 0; this.hopT = 0.25; this.squash = -0.14; this.driftBurst = true; this.events('driftStart', this); }
+      const steering = Math.abs(steerRaw) > 0.5;
+      if (!this.drifting && !this.air && wantD && steering && this.speed > 14 && !wet && !(this.driftCD > 0)) { this.drifting = true; this.driftDir = Math.sign(steerRaw); this.driftSteer = steerRaw; this.driftT = 0; this.driftCharge = 0; this.driftRot = 0; this.hopT = 0.25; this.squash = -0.14; this.driftBurst = true; this.events('driftStart', this); }
       if (this.drifting && (!wantD || this.speed < 10 || wet)) {
         // ANTI-ABUSO: o mini-turbo só sai de curva de verdade. Precisa de CARGA (que só cresce rápido quando a
         // pista curva de fato) E de GIRO real do kart. Depois de um mini-turbo há 2 s em que a carga cresce bem
@@ -540,7 +554,7 @@
         if (lvl > 0) { this.boostT = Math.max(this.boostT, lvl === 2 ? 1.3 : 0.8); this.speed += P.MAX * (lvl === 2 ? (P.MT_KICK2 || 0.12) : (P.MT_KICK1 || 0.07)); this.mtCool = 2.0; this.mtFx = lvl; this.boostTint = lvl; this.events('miniTurbo', this); }   // empurrão proporcional à velocidade do jogo (antes +7 m/s fixos)
         this.drifting = false; this.driftCD = 0.35;
       }
-      let turn = steer * P.TURN * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / P.MAX)) * (1 - 0.45 * (this.wheelT || 0));
+      let turn = steer * steerK * P.TURN * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / P.MAX)) * (1 - 0.45 * (this.wheelT || 0));
       if (this.drifting) {
         // drift = arco de raio definido (dentro ~40 m, neutro ~64 m, fora ~120 m: CFG.PHYS.DRIFT_R_*)
         this.driftSteer += (steer - this.driftSteer) * Math.min(1, 7 * dt);
@@ -631,6 +645,7 @@
     // parte visual (poses, rodas, piloto, chamas, fumaça): usada pela física local E pelos karts de rede
     pose(dt, steer, boosting, off, wet, gr) {
       const g = this.m.group, b = this.m.body;
+      this.hoverPose(dt);
       { const ft = performance.now() / 1000, fl = 0.95 + 0.12 * Math.sin(ft * 37) + 0.08 * Math.sin(ft * 61 + 1.3);   // tremor contínuo (antes: sorteio a cada quadro = pisca-pisca)
         this.m.flames.forEach((f, i) => { f.visible = boosting; f.scale.set(1, fl + 0.05 * Math.sin(ft * 43 + i * 2.1), 1); }); }
       // escapamento esquenta rápido no turbo e esfria devagar (a cor de metal queimado fica um tempo)
@@ -790,6 +805,29 @@
       this.pose(dt, s.steer, boosting, false, false, gr);
     }
 
+    // MODO HOVER (trechos de parede/saca-rolha): as rodas deitam como discos que brilham por baixo e o kart flutua
+    hoverPose(dt) {
+      const tr = this.track, want = !!(tr && tr.hoverAt && tr.hoverAt(this.idx)) ? 1 : 0;
+      if (this.spinCD > 0) this.spinCD -= dt;
+      const h0 = this.hoverT || 0; this.hoverT = Math.max(0, Math.min(1, h0 + (want ? 2.2 : -2.6) * dt));
+      if (!this.hoverT && !h0) return;
+      if (want && !this.hoverOn) { this.hoverOn = true; this.events('hoverOn', this); } else if (!want && this.hoverOn) this.hoverOn = false;
+      const m = this.m, e = this.hoverT * this.hoverT * (3 - 2 * this.hoverT);
+      if (!m.hoverFx && m.hubs) {   // discos de luz (um por roda), criados na primeira vez
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffa64d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        mat.userData.unique = true;
+        m.hoverFx = { mat, discs: m.hubs.map(h => { const r = (h.userData.r || 0.8) * 1.25, d = new THREE.Mesh(new THREE.CircleGeometry(r, 24), mat);
+          d.rotation.y = Math.PI / 2; d.userData.noOutline = true; d.renderOrder = 3; h.add(d); return d; }) };
+      }
+      if (m.hubs) m.hubs.forEach(h => { const sd = h.position.x > 0.05 ? -1 : h.position.x < -0.05 ? 1 : -1; h.rotation.z = sd * e * Math.PI / 2; });
+      if (m.hoverFx) { const t = (this.fxT || 0); m.hoverFx.mat.opacity = e * (0.55 + 0.15 * Math.sin(t * 22)); m.hoverFx.discs.forEach(d => { d.visible = e > 0.02; }); }
+      m.pivot.position.y = e * (0.35 + 0.08 * Math.sin((this.fxT || 0) * 5.3));
+      // brilho embaixo do kart (partículas), só perto da câmera
+      if (e > 0.5 && (this.isPlayer || (Fx.cam && Fx.cam.position.distanceToSquared(this.pos) < 2500))) { this.hovFxCD = (this.hovFxCD || 0) - dt;
+        if (this.hovFxCD <= 0) { this.hovFxCD = 0.05; const fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng);
+          Fx.puff('glow', this.pos.x - fx * 1.2 + (Math.random() - 0.5), this.pos.y + 0.15, this.pos.z - fz * 1.2 + (Math.random() - 0.5), -fx * 3, 0, -fz * 3, 0xffa64d, 1.4, 0.4, 0.22, 0.55); } }
+    }
+
     // nível do mini-turbo: carga (tempo ponderado pela curva da pista) + giro acumulado de verdade (radianos)
     driftLevel() { const c = this.driftCharge || 0, r = this.driftRot || 0; return c > 2.0 && r > 1.0 ? 2 : c > 0.95 && r > 0.5 ? 1 : 0; }
 
@@ -798,9 +836,25 @@
       this.pos.set(p.x, tr.roadBase + (tr.hAt ? tr.hAt(i) : tr.bump(i)), p.z); this.ang = this.mvAng = Math.atan2(tr.T[i].x, tr.T[i].z); this.speed = 0; this.air = false; this.trick = false; this.trickAnim = false; this.trickPose = 0; this.vy = 0; this.vyG = 0; this.stuckT = 0; this.drifting = false; this.railSide = null;
     }
 
+    // TURBO DA BATIDA (trechos de hover, estilo anti-gravidade): bater num rival ou num pilar-pula-pula faz o kart dar
+    // um giro rápido e ganhar um empurrão. nx/nz = direção da batida (do obstáculo para fora); bumper = objeto batido (ou null)
+    spinBoost(nx, nz, bumper) {
+      if (this.finished) return;
+      const sp = Math.max(this.speed, P.MAX * 0.55), fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng);
+      if (bumper) {   // quica: a parte do movimento que ia contra o pilar é refletida para fora
+        const into = Math.min(0, fx * nx + fz * nz); let tx = fx - 2 * into * nx, tz = fz - 2 * into * nz; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+        const a = Math.atan2(tx, tz), d = wrapA(a - this.mvAng); this.mvAng += d * 0.75; this.ang += d * 0.75;
+        bumper.flash = 1; }
+      this.speed = sp + P.MAX * (P.SPIN_KICK || 0.12); this.boostT = Math.max(this.boostT, 1.0); this.boostTint = 3; this.mtFx = 1;
+      if (!this.trickAnim) { this.trickAnim = true; this.trickT = 0; this.trickKind = 'spin'; this.trickDir = (nx * Math.cos(this.mvAng) - nz * Math.sin(this.mvAng)) >= 0 ? 1 : -1; }
+      this.squash = Math.max(this.squash || 0, 0.2); this.drifting = false;
+      for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, v = 4 + Math.random() * 6; Fx.spark(this.pos.x, this.pos.y + 0.8, this.pos.z, Math.cos(a) * v + nx * 4, 2 + Math.random() * 4, Math.sin(a) * v + nz * 4, k % 2 ? 0xffb347 : 0xfff0c0, 0.26, 0.5); }
+      this.events('spinBoost', this);
+    }
+
     // corredor invisível em volta da pista + limites do mapa
     collideWalls(dt) {
-      const tr = this.track, p = this.pos; this.bumpCool -= dt;
+      const tr = this.track, p = this.pos; this.bumpCool -= dt; if (this.bumperCD > 0) this.bumperCD -= dt;
       let bd = 1e9, bi = this.idx;
       for (let d = -30; d <= 30; d++) { const i = (this.idx + d + tr.N) % tr.N, dx = tr.S[i].x - p.x, dz = tr.S[i].z - p.z, q = dx * dx + dz * dz; if (q < bd) { bd = q; bi = i; } }
       const dist = Math.sqrt(bd); let hit = false, nx = 0, nz = 0;
@@ -810,7 +864,9 @@
       if (Math.abs(p.x) > tr.BOUND) { const s = Math.sign(p.x); p.x = s * tr.BOUND; nx = s; nz = 0; hit = true; }
       if (Math.abs(p.z) > tr.BOUND) { const s = Math.sign(p.z); p.z = s * tr.BOUND; nx = 0; nz = s; hit = true; }
       const ob = tr.obstacleHit ? tr.obstacleHit(p) : null;          // obstáculos sólidos (prédios, postes...)
-      if (ob) { p.x = ob.x; p.z = ob.z; nx = ob.nx; nz = ob.nz; hit = true; }
+      if (ob) { p.x = ob.x; p.z = ob.z; nx = ob.nx; nz = ob.nz; hit = true;
+        // pilar-pula-pula dos trechos de hover: bater nele quica o kart e dá turbo (em vez de frear)
+        if (ob.o && ob.o.bumper && (this.bumperCD || 0) <= 0) { this.bumperCD = 0.5; this.spinBoost(nx, nz, ob.o); return; } }
       // guarda-corpo das pontes: não deixa entrar nem sair do tabuleiro pela lateral
       if (tr.rail) { const r = tr.rail(p, this.idx, this.railSide); if (r) { if (r.hit) { p.x = r.hit.x; p.z = r.hit.z; nx = r.hit.nx; nz = r.hit.nz; hit = true; } this.railSide = r.side; } }
       if (!hit) return;
@@ -832,14 +888,16 @@
       const shade = h => { const c = new THREE.Color(h); c.multiplyScalar(dark); return c.getHex(); };
       let mode = null;
       if (this.air) mode = null;
+      else if (this.hoverT > 0.5) mode = this.drifting ? 'hover' : null;   // hover: sem fumaça de pneu (só o brilho do drift)
       else if (this.off && !this.wet && sp > 8) mode = 'dust';
       else if (this.drifting) mode = 'drift';
       else if (!this.off && !this.wet && Math.abs(this.steerVis) > 0.6 && sp > P.MAX * 0.62) mode = 'skid';
       // marcas de pneu (traço de desenho) enquanto derrapa no asfalto
-      if ((mode === 'drift' || mode === 'skid') && !this.wet) {
+      if ((mode === 'drift' || mode === 'skid') && !this.wet && !(this.hoverT > 0.3)) {   // flutuando (hover) não deixa marca de pneu
         (this.m.moto ? [0] : [-1, 1]).forEach((s, i) => { const w = g.localToWorld(_w.set(s * this.m.rear.x, 0, this.m.rear.z)), last = this.skidLast || (this.skidLast = [null, null]);
           if (last[i]) Fx.skid(last[i].x, last[i].z, w.x, w.z, this.pos.y); last[i] = { x: w.x, z: w.z }; });
       } else this.skidLast = null;
+      if (mode === 'hover') mode = null;
       if (mode && this.smokeCD <= 0) {
         this.smokeCD = mode === 'drift' ? 0.035 : mode === 'dust' ? 0.06 : 0.07;   // mais fumaça (antes 0,07 / 0,11 / 0,14 s)
         const dustCol = this.track.dustColor || 0xc9a878;
@@ -942,6 +1000,9 @@
     const res = { j, nx, nz, ib, la, lb, vrel, sideA, sideB };
     if (applyA) impulse(a, -nx * j * ia, -nz * j * ia, sideA, fax * la, faz * la);
     if (applyB) impulse(b, nx * j * ib, nz * j * ib, sideB, fbx * lb, fbz * lb);
+    // trechos de hover: a batida entre dois karts dá turbo para OS DOIS (giro rápido + empurrão)
+    if (vrel > 2 && a.hoverT > 0.5 && b.hoverT > 0.5 && (a.spinCD || 0) <= 0 && (b.spinCD || 0) <= 0) {
+      a.spinCD = b.spinCD = 0.8; if (applyA) a.spinBoost(-nx, -nz, null); if (applyB) b.spinBoost(nx, nz, null); }
     if (vrel > 3 && (a.hitCool || 0) <= 0) {
       a.hitCool = b.hitCool = 0.25;
       const cx = (a.pos.x + b.pos.x) / 2, cy = Math.max(a.pos.y, b.pos.y) + 0.7, cz = (a.pos.z + b.pos.z) / 2, n = Math.min(10, 3 + vrel | 0);
