@@ -1,10 +1,12 @@
 // =====================================================================================
-// warp.js — trechos em que a PISTA GIRA: andar na parede e saca-rolha (Parque Sakura)
+// warp.js — trechos em que a PISTA GIRA: curva compensada, wallride e onda (Parque Sakura)
 //
 // Ideia: a física inteira continua num "espaço plano" (o mesmo de sempre: pista no chão, x/z + altura). Só na hora de
 // DESENHAR é que os trechos marcados em def.warp são girados em volta de um eixo paralelo à pista:
 //   * 'bank': curva compensada (estilo velódromo). O eixo passa pela BORDA DE DENTRO da curva, rente ao asfalto: a borda
 //     de dentro fica onde está e a de fora sobe. A pista inclina PARA DENTRO da curva (o sinal sai sozinho da curvatura);
+//   * 'ride': WALLRIDE (andar na parede). Igual à curva compensada (eixo na borda que fica embaixo), mas bem mais em pé
+//     (~70°) e numa RETA: z.side diz qual lado sobe (+1 = esquerda/+lat, -1 = direita). Sobe aos poucos, segura e desce;
 //   * 'wave': onda. A pista inclina para um lado, volta e inclina para o outro (para retas). O eixo desliza junto com o
 //     ângulo (no lado que desce), então nada afunda no chão e não há quina no meio da onda;
 //   * 'wall' / 'roll' (antigos): eixo R metros ACIMA da pista (parede / saca-rolha de 360°). Ficam aqui por compatibilidade,
@@ -32,7 +34,7 @@
     const v = s < f ? f * I(s / f) : s > 1 - f ? (1 - f) - f * I((1 - s) / f) : f / 2 + (s - f); return v / (1 - f); };
   const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _pv = new THREE.Vector3(), _wk = new THREE.Vector3();
   const _jt = new THREE.Vector3(), _j0 = new THREE.Vector3(), _j1 = new THREE.Vector3(), _jx = new THREE.Vector3(), _jy = new THREE.Vector3(), _jz = new THREE.Vector3();
-  const _fx = new THREE.Vector3(), _fy = new THREE.Vector3(), _mw = new THREE.Matrix4(), _mf = new THREE.Matrix4(), _jq = new THREE.Quaternion(), _jp = new THREE.Vector3();
+  const _fx = new THREE.Vector3(), _fy = new THREE.Vector3(), _mw = new THREE.Matrix4(), _mf = new THREE.Matrix4(), _jq = new THREE.Quaternion(), _jp = new THREE.Vector3(), _cq = new THREE.Quaternion();
 
   function create(tr, def) {
     if (!def.warp || !def.warp.length) return null;
@@ -41,12 +43,14 @@
     //  'wall': sobe até roll, fica, e volta (entrada e saída de "ease" nós, em smootherstep)
     //  'roll': gira de 0 até roll (360 = volta inteira) ao longo do trecho todo; ease (< 1) = fração em que o giro acelera/freia
     const zones = def.warp.map(z => {
-      const kind = z.kind || 'wall', low = kind === 'bank' || kind === 'wave';
+      const kind = z.kind || 'wall', low = kind === 'bank' || kind === 'wave' || kind === 'ride', edge = kind === 'bank' || kind === 'ride';
       const o = Object.assign({ R: low ? 0 : 30, ease: kind === 'roll' ? 0.3 : 16, kind }, z); o.rad = o.roll * Math.PI / 180;
       o.E = W + CB + 1.2;
       // túnel de anéis em volta do trecho ('roll' e 'wave'): altura do centro e raio dos anéis
       o.tunnel = kind === 'roll' || kind === 'wave'; o.tunY = z.ringY != null ? z.ringY : o.R; o.tunR = z.ringR || Math.hypot(o.R, W + CB) + 2.2;   // 'bank'/'wave': distância do centro até o eixo quando inclinado (logo depois do guarda-corpo)
-      if (kind === 'bank') {   // inclina para DENTRO da curva: K > 0 = curva para a esquerda (+lat), e +θ levanta o lado +lat
+      o.edge = edge;   // eixo sempre na borda que fica embaixo (curva compensada e wallride)
+      if (kind === 'ride' && z.side) o.rad = Math.sign(z.side) * Math.abs(o.rad);   // wallride: lado escolhido na config
+      else if (edge) {   // inclina para DENTRO da curva: K > 0 = curva para a esquerda (+lat), e +θ levanta o lado +lat
         let k = 0; for (let i = z.a; i <= z.b; i++) { const j = ((i % N) + N) % N, n = (j + 1) % N; k += Math.atan2(Math.sin(Math.atan2(T[n].x, T[n].z) - Math.atan2(T[j].x, T[j].z)), Math.cos(Math.atan2(T[n].x, T[n].z) - Math.atan2(T[j].x, T[j].z))); }
         o.rad = -Math.sign(k || 1) * Math.abs(o.rad); }
       o.a0 = o.a - 10; o.b0 = o.b + 10;
@@ -78,10 +82,10 @@
       const i = Math.floor(u), f = u - i, a = ((i % N) + N) % N, b = (a + 1) % N;
       axis.set(T[a].x + (T[b].x - T[a].x) * f, 0, T[a].z + (T[b].z - T[a].z) * f).normalize();
       piv.set(S[a].x + (S[b].x - S[a].x) * f, tr.roadBase + hAt(u) + zone.R, S[a].z + (S[b].z - S[a].z) * f);
-      if (zone.kind === 'bank' || zone.kind === 'wave') {
+      if (zone.edge || zone.kind === 'wave') {
         // +θ levanta o lado +lat -> o eixo vai para o lado -lat (e vice-versa). Na curva fica sempre na borda; na onda desliza
         // proporcional ao ângulo (contínuo ao passar por zero, sem quina; no meio do caminho a borda baixa desce no máx. ~4 m)
-        const k = zone.kind === 'bank' ? Math.sign(th) : Math.max(-1, Math.min(1, th / Math.abs(zone.rad))), L = -zone.E * k;
+        const k = zone.edge ? Math.sign(th) : Math.max(-1, Math.min(1, th / Math.abs(zone.rad))), L = -zone.E * k;
         piv.x += axis.z * L; piv.z -= axis.x * L;
       }
     }
@@ -168,6 +172,9 @@
         // câmera: presa ao referencial do kart (gira junto com a pista em volta dele, com um pouco de atraso suave)
         if (P && P.pos) {
           const u = this.jacobian(P.pos, P.idx, this._qk, _wk);
+          // z.cam (< 1): a câmera acompanha só essa fração do giro (wallride: a pista fica um pouco inclinada na tela e dá
+          // para VER que se está andando na parede; com 1 a pista ficaria sempre reta na tela e só o horizonte giraria)
+          const zc = u >= 0 ? zoneOf(u) : null; if (zc && zc.cam != null && zc.cam < 1) this._qk.copy(_cq.identity().slerp(this._qk, zc.cam));
           // a câmera segue o MESMO referencial do kart (derivada do mapeamento): fica sempre atrás do nariz dele.
           // Um pouquinho de atraso deixa o movimento macio; como o giro agora é suave, a tela não fica torta
           const k = 1 - Math.exp(-14 * dt);

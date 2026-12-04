@@ -198,10 +198,10 @@ window.CFG = {
     },
     {
       // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista inclina
-      // (def.warp: curva compensada de 150° numa subida exponencial até 40 m e uma onda suave dentro do Túnel do Dragão),
+      // (def.warp: curva compensada de 150° numa subida exponencial até 40 m e o WALLRIDE da Muralha do Dragão na reta longa),
       // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
-      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, atravesse o Túnel do Dragão e salte para os atalhos.',
+      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, ande na parede da Muralha do Dragão e salte para os atalhos.',
       // N: mesmo espaçamento de ~3,9 m por nó (curvas abertas dos hovers: +47 nós em relação à versão anterior)
       W: 20, N: 869, startIdx: 30, time: 0.72, warm: 1, festa: 1,
       // curvas ABERTAS nos hovers: a entrada do 1º hover é uma reta de 70 m (a pista gira na reta, não no meio de uma curva para o
@@ -210,14 +210,16 @@ window.CFG = {
       // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão):
       //  * 1º hover: rampa até 10 m e, na curva de 150°, SUBIDA EXPONENCIAL 10 -> 38 m (cada vez mais íngreme), topo a 40 m e
       //    descida longa na reta
-      //  * Túnel do Dragão: sobe até 20 m antes de descer para o parque
-      elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[394,37],[412,27],[430,15],[446,5],[460,0],[540,0],[566,10],[586,13],[608,20],[632,14],[668,0],[799,0],[868,0]],
+      //  * Muralha do Dragão: elevado de 9 m na reta longa (a borda de baixo da parede fica nessa altura; a de cima chega a ~55 m)
+      elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[394,37],[412,27],[430,15],[446,5],[460,0],[540,0],[562,9],[650,9],[672,0],[799,0],[868,0]],
       // pista que inclina (warp.js), desenhada girada em volta de um eixo rente ao asfalto (a física não muda):
       //  * 1º hover: curva compensada de 45° para DENTRO da curva de 150° (a borda de dentro fica, a de fora sobe ~35 m),
       //    entrando e saindo aos poucos em ~140 m (ease = nós)
-      //  * Túnel do Dragão: onda suave, inclina 30° para um lado e depois para o outro, dentro dos anéis
-      //    (ringY/ringR = altura do centro e raio dos anéis do túnel)
-      warp: [{ a: 270, b: 396, roll: 45, ease: 36, kind: 'bank' }, { a: 566, b: 648, roll: 30, kind: 'wave', ringY: 10, ringR: 30 }],
+      //  * Muralha do Dragão: WALLRIDE na reta de 320 m. A pista gira em volta da borda esquerda e vira uma parede de 72°
+      //    (side: -1 = o lado direito sobe), sobe em ~110 m, segura ~100 m e desce antes da curva. Um dragão de jade fica
+      //    deitado na crista da parede e o pescoço dele passa por cima da pista na saída. cam: a câmera gira só 78% (a pista
+      //    fica ~16° inclinada na tela e dá para ver que se está na parede)
+      warp: [{ a: 270, b: 396, roll: 45, ease: 36, kind: 'bank' }, { a: 566, b: 648, roll: 72, ease: 28, kind: 'ride', side: -1, cam: 0.78 }],
       // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
       bumpers: [[320, 7], [344, -8], [367, 4], [596, -6], [612, 7], [628, -2]],
       pads: [[100, 6], [499, -5], [692, 0], [829, 6]],

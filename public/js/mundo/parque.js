@@ -4,12 +4,12 @@
 // Chamado pelo tracks.js no lugar do buildClassic (recebe as ferramentas do construtor em ctx). Monta:
 //  * os dois ATALHOS DE SALTO (def.skycuts): rampa na beira da pista -> ponte vermelha sobre o lago de carpas /
 //    passarela sobre o jardim zen. Quem pula com embalo e reto cai no deque; quem pula fraco cai na água/areia;
-//  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, parede da curva e o Túnel do Dragão
-//    (anéis vermelhos em volta da onda do 2º hover), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
-//  * cenário: portais torii sobre a pista, lanternas de papel (fileiras, cordões sobre a pista e no guarda-corpo do hover),
+//  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, a curva compensada e a MURALHA DO DRAGÃO
+//    (wallride do 2º hover: costas de escamas e arcobotantes), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
+//  * cenário: portais torii sobre a pista, lanternas de papel (poucos cordões perto da largada e da rua do festival),
 //    pagodes, cerejeiras, bambus, roda-gigante, barraquinhas, lanternas de pedra, bandeiras nobori, koinobori, guarda-sóis
 //    de papel, carpas no lago e pétalas caindo. Cores quentes, sem exagero.
-//  * a cidade em volta (castelo, templo, vila, prédios, floresta de bambu, público e garças) fica no parque-vila.js.
+//  * a cidade em volta (castelo, templo, vila, prédios, floresta de bambu e garças) fica no parque-vila.js.
 // Devolve { terrain, waterTest } (o chão fora do asfalto e a água), como o buildClassic.
 // =====================================================================================
 (function () {
@@ -51,6 +51,10 @@
     // culling (GEO.chunkInstanced): só o que está na frente da câmera / na área da sombra é desenhado
     const add = o => { if (o.isInstancedMesh) { if (o.userData.dynamic || !window.GEO || !GEO.chunkInstanced) fitInstanced(o); else o = GEO.chunkInstanced(o, 140); } return ctx.add(o); };
     const WP = tr.warp, roadY = i => tr.roadBase + hAt(i), wrapI = i => ((i % N) + N) % N;
+    // ponto plano no nó FRACIONÁRIO u (lateral lat, h acima do asfalto): como side(), mas interpolando entre os nós
+    const flatAt = (u, lat, h, out) => { const i = Math.floor(u), f = u - i, a = wrapI(i), b = wrapI(i + 1);
+      const tx = T[a].x + (T[b].x - T[a].x) * f, tz = T[a].z + (T[b].z - T[a].z) * f, tl = Math.hypot(tx, tz) || 1;
+      return (out || V3(0, 0, 0)).set(S[a].x + (S[b].x - S[a].x) * f + tz / tl * lat, roadY(u) + h, S[a].z + (S[b].z - S[a].z) * f - tx / tl * lat); };
     const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
     const M = {
       red: lam(C.red), redDark: lam(C.redDark), gold: new THREE.MeshPhongMaterial({ color: C.gold, shininess: 60, specular: 0x6a5020 }), ink: lam(C.ink), wood: lam(C.wood),
@@ -58,7 +62,10 @@
       plank: lam(0xbdb8c4, { map: TX.get('wood', 1, 1) }), sand: lam(0xffffff, { map: TX.get('sand', 8, 8) }),
       glow: new THREE.MeshBasicMaterial({ color: 0xffb04a }), glowSoft: new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.85 }),
       lantern: lam(0xe2492f, { emissive: 0xff7a2a, emissiveIntensity: 0.25 }),
-      lanternI: lam(0xffffff, { emissive: 0xff7a2a, emissiveIntensity: 0.25 })   // lanternas de papel instanciadas (cor por instância)
+      lanternI: lam(0xffffff, { emissive: 0xff7a2a, emissiveIntensity: 0.25 }),   // lanternas de papel instanciadas (cor por instância)
+      // cor por vértice para malhas instanciadas SEM cor por instância (o r128 não recompila o shader se a mesma
+      // material for usada com e sem instanceColor: por isso não dá para dividir com as cerejeiras)
+      vcolI: lam(0xffffff, { vertexColors: true })
     };
     M.glow.userData.unique = true; M.lantern.userData.unique = true; M.lanternI.userData.unique = true;
     tr.nightMats.push({ m: M.lantern, min: 0.25, max: 1.15 }, { m: M.lanternI, min: 0.25, max: 1.15 });
@@ -69,7 +76,7 @@
 
     // ---------- utilidades de lugar ----------
     const distTrack = (x, z) => { let b = 1e18; for (let i = 0; i < N; i += 2) { const dx = S[i].x - x, dz = S[i].z - z, q = dx * dx + dz * dz; if (q < b) b = q; } return Math.sqrt(b); };
-    const reserved = [], lanterns = [], LCOL = [0xe2492f, 0xe2492f, 0xe2492f, 0xf3ead8, 0xf0b040];   // LCOL: cores das lanternas de papel   // círculos ocupados por construções (cenário não nasce em cima)
+    const reserved = [], lanterns = [], stones = [], LCOL = [0xe2492f, 0xe2492f, 0xe2492f, 0xf3ead8, 0xf0b040];   // LCOL: cores das lanternas de papel   // círculos ocupados por construções (cenário não nasce em cima)
     const reserve = (x, z, r) => { reserved.push({ x, z, r }); };
     const isFree = (x, z, r) => reserved.every(o => Math.hypot(o.x - x, o.z - z) > o.r + r);
 
@@ -157,29 +164,53 @@
     if (WP) WP.zones.forEach(z => { [-1, 1].forEach(sd => sweep(z.a - 14, z.b + 14, [[sd * (W - 1.2), 0.07], [sd * (W - 0.4), 0.07]], M.glow, { step: 1 })); });
 
     // ---------- pilares do elevado ----------
-    { const geo = new THREE.CylinderGeometry(1, 1.15, 1, 10), wp = V3(0, 0, 0);
+    { const geo = new THREE.CylinderGeometry(1, 1.15, 1, 10), baseG = new THREE.BoxGeometry(1, 1, 1), ringG = new THREE.TorusGeometry(1, 0.12, 5, 16), wp = V3(0, 0, 0);
+      // pilar laqueado: base de pedra, anéis dourados, capitel dourado e mísula (bloco que segura a laje)
       const pillar = (x, z, top, r) => { const m = new THREE.Mesh(geo, M.redDark); m.position.set(x, top / 2, z); m.scale.set(r, top, r); m.castShadow = true; add(m);
-        const cap = new THREE.Mesh(geo, M.gold); cap.position.set(x, top - 0.4, z); cap.scale.set(r * 1.25, 0.8, r * 1.25); add(cap); };
+        const b = new THREE.Mesh(baseG, M.stone); b.position.set(x, 0.55, z); b.scale.set(r * 2.6, 1.1, r * 2.6); add(b);
+        [1.6, top - 1.6].forEach(y => { if (y < 2) return; const q = new THREE.Mesh(ringG, M.gold); q.position.set(x, y, z); q.rotation.x = Math.PI / 2; q.scale.setScalar(r * 1.08); add(q); });
+        const cap = new THREE.Mesh(geo, M.gold); cap.position.set(x, top - 0.4, z); cap.scale.set(r * 1.25, 0.8, r * 1.25); add(cap);
+        const br = new THREE.Mesh(baseG, M.red); br.position.set(x, top - 1.05, z); br.scale.set(r * 2.4, 0.5, r * 2.4); add(br); };
       for (let i = 0; i < N; i += 11) { if (!elevated(i)) continue;
         if (WP && WP.active(i)) {
-          const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && z.tunnel) continue;   // túnel: quem segura são os anéis
+          const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && (z.tunnel || (z.kind === 'ride' && Math.abs(WP.theta(i)) > 0.5))) continue;   // parede em pé: quem segura são os arcobotantes
           wp.copy(side(i, 0, roadY(i) - 1.9)); WP.mapNode(i, wp); if (wp.y > 2) pillar(wp.x, wp.z, wp.y, 1.6);
-        } else { const y = roadY(i) - 1.9; if (y > 0.6) [-1, 1].forEach(sd => { const p = side(i, sd * (W - 4), 0); pillar(p.x, p.z, y, 1.15); }); } } }
+        } else { const y = roadY(i) - 1.9; if (y > 0.6) { [-1, 1].forEach(sd => { const p = side(i, sd * (W - 4), 0); pillar(p.x, p.z, y, 1.15); });
+          if (y > 4) { const m = new THREE.Mesh(baseG, M.red), p = side(i, 0, y - 1.0); m.position.copy(p); m.scale.set(2 * (W - 4), 1.2, 1.3); m.rotation.y = Math.atan2(T[i].x, T[i].z); m.castShadow = true; add(m); } } } } }   // viga entre os dois pilares
 
     // ======================================================================
-    // TÚNEL DO DRAGÃO (anéis vermelhos em volta da onda do 2º hover) e pilares-pula-pula
+    // MURALHA DO DRAGÃO (wallride, def.warp kind 'ride'): a pista vira uma parede de ~70°. Atrás dela: placas de escamas
+    // laqueadas (costas da parede), pilares na borda de baixo e ARCOBOTANTES (escoras inclinadas) até a parte alta.
+    // O dragão deitado na crista, as setas de luz no asfalto e os balões ficam no parque-festa.js
     // ======================================================================
-    if (WP) WP.zones.filter(z => z.tunnel).forEach(z => {
-      const RR = z.tunR, ring = new THREE.TorusGeometry(RR, 1.0, 8, LO ? 40 : 64), ringG = new THREE.TorusGeometry(RR + 0.9, 0.35, 6, LO ? 40 : 64), leg = new THREE.CylinderGeometry(0.9, 1.1, 1, 8);
-      const nR = Math.max(4, Math.round((z.b - z.a + 16) / 11)), stR = (z.b - z.a + 16) / (nR - 1);
-      for (let n = 0; n < nR; n++) { const i = Math.round(z.a - 8 + n * stR), k = wrapI(i), c = V3(S[k].x, roadY(k) + z.tunY, S[k].z), th = Math.atan2(T[k].x, T[k].z);
-        const g = new THREE.Group(); g.position.copy(c); g.rotation.y = th; add(g);
-        const r = new THREE.Mesh(ring, M.red); r.castShadow = true; g.add(r); g.add(new THREE.Mesh(ringG, M.gold));
-        lanternAt(c.x, c.y + RR - 2.6, c.z, 1.6, true);
-        // duas pernas do anel até o chão
-        [-1, 1].forEach(sd => { const a = sd * 2.4, px = Math.sin(a) * RR, py = Math.cos(a) * RR, wy = c.y + py; if (wy <= 0.5) return;
-          const m = new THREE.Mesh(leg, M.redDark); const wx = c.x + Math.cos(th) * px, wz = c.z - Math.sin(th) * px; m.position.set(wx, wy / 2, wz); m.scale.set(1, wy, 1); m.castShadow = true; add(m); }); }
-      reserve(S[wrapI((z.a + z.b) >> 1)].x, S[wrapI((z.a + z.b) >> 1)].z, 10);
+    if (WP) WP.zones.filter(z => z.kind === 'ride').forEach(z => {
+      const hs = Math.sign(z.rad);   // lado que sobe (+1 = +lat)
+      // escamas: vermelho laqueado com borda dourada (canvas próprio, repete a cada 12 m)
+      const scaleM = lam(0xffffff, { map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+        g.fillStyle = '#5e1914'; g.fillRect(0, 0, 128, 128);
+        for (let row = 9; row >= -2; row--) for (let col = -1; col <= 4; col++) { const x = col * 32 + (row & 1 ? 16 : 0), y = row * 16;
+          const gr = g.createRadialGradient(x, y + 9, 2, x, y + 2, 19); gr.addColorStop(0, '#e2553a'); gr.addColorStop(0.7, '#b23324'); gr.addColorStop(1, '#7a2219');
+          g.fillStyle = gr; g.beginPath(); g.arc(x, y, 18, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#e9b04a'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, 17, 0.15, Math.PI - 0.15); g.stroke(); }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = (window.TX && TX.aniso) || 4; return t; })(), side: THREE.DoubleSide });
+      sweep(z.a - 4, z.b + 4, [[-RL - 0.6, -1.96], [RL + 0.6, -1.96]], scaleM, { step: 1, uS: 12, vS: 12 });
+      // friso dourado na crista (lado de cima) e na borda de baixo da laje
+      [-1, 1].forEach(sd => sweep(z.a - 4, z.b + 4, [[sd * (RL + 0.62), -0.4], [sd * (RL + 0.62), -1.5]], M.gold, { step: 1 }));
+      const strutG = new THREE.CylinderGeometry(1, 1.2, 1, 10), collarG = new THREE.CylinderGeometry(1, 1, 1, 10), footG = new THREE.BoxGeometry(1, 1, 1), up = V3(0, 1, 0), dv = V3(0, 0, 0);
+      const strut = (A, B, r) => { const m = new THREE.Mesh(strutG, M.redDark); m.position.copy(A).add(B).multiplyScalar(0.5); m.scale.set(r, A.distanceTo(B), r);
+        m.quaternion.setFromUnitVectors(up, dv.copy(A).sub(B).normalize()); m.castShadow = true; add(m);
+        const c = new THREE.Mesh(collarG, M.gold); c.position.copy(A).addScaledVector(dv, -0.8); c.quaternion.copy(m.quaternion); c.scale.set(r * 1.45, 1.4, r * 1.45); add(c);
+        const f = new THREE.Mesh(footG, M.stone); f.position.set(B.x, 0.7, B.z); f.scale.set(r * 3.4, 1.4, r * 3.4); f.rotation.y = Math.atan2(dv.x, dv.z); add(f); };   // sem obstáculo: no espaço plano da física isso é o meio da pista
+      const A = V3(0, 0, 0), B = V3(0, 0, 0), prev = [null, null];
+      const beam = (P, Q, r) => { const m = new THREE.Mesh(collarG, M.red); m.position.copy(P).add(Q).multiplyScalar(0.5); m.scale.set(r, P.distanceTo(Q), r);
+        m.quaternion.setFromUnitVectors(up, dv.copy(Q).sub(P).normalize()); add(m); };
+      for (let i = z.a + 3; i <= z.b - 3; i += 9) { const th = Math.abs(WP.theta(i)); if (th < 0.5) { prev[0] = prev[1] = null; continue; } const k = wrapI(i), bx = hs * T[k].z, bz = -hs * T[k].x;   // (bx, bz): para trás da parede
+        // pilar embaixo da borda de baixo
+        flatAt(i, -hs * (RL + 0.2), -1.9, A); WP.mapNode(i, A); if (A.y > 2) { B.set(A.x, 0, A.z); strut(A, B, 1.4); }
+        // escora do meio e escora da parte alta (inclinadas para trás, presas nas costas da parede), ligadas às do quadro
+        // anterior por vigas na metade da altura (vira uma treliça vermelha atrás da muralha)
+        [[0.05, 5, 1.6], [0.72, 13, 1.35]].forEach(([f, back, r], j) => { flatAt(i, hs * RL * f, -1.96, A); WP.mapNode(i, A); if (A.y < 6) return;
+          A.addScaledVector(dv.set(bx, 0, bz), 0.3); B.set(A.x + bx * back * th / 1.25, 0, A.z + bz * back * th / 1.25); strut(A, B, r);
+          const mid = A.clone().lerp(B, 0.45); if (prev[j]) beam(prev[j], mid, 0.55); prev[j] = mid; }); }
     });
 
     // pilares-pula-pula: base dourada, corpo laqueado, anel e luz no topo. Bateu = turbo (kart.js > spinBoost)
@@ -208,16 +239,17 @@
     // fileiras de lanternas penduradas entre postes, nos dois lados da pista
     const dI = (a, b) => Math.abs(((a - b) % N + N + N / 2) % N - N / 2);
     const TORII = [96, 489, 694, 847], nearTorii = i => TORII.some(t => dI(i, t) < 3);
-    const OVER = [50, 128, 472, 516, 717, 781, 837, 861];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
-    const lanternRow = (a, b, every) => { const posts = [];
-      for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k) || nearTorii(k) || OVER.includes(k)) continue; [-1, 1].forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
+    // poucos cordões (antes eram ~130 varais pela pista inteira): só na reta da largada e na rua das barraquinhas
+    const OVER = [50, 516, 781];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
+    const lanternRow = (a, b, every, sides) => { const posts = [];
+      for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k) || nearTorii(k) || OVER.includes(k)) continue; (sides || [-1, 1]).forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
       const geo = new THREE.CylinderGeometry(0.22, 0.28, 1, 6);
       posts.forEach(q => { const m = new THREE.Mesh(geo, M.ink); m.position.set(q.p.x, 4, q.p.z); m.scale.set(1, 8, 1); add(m); tr.obstacles.push({ x: q.p.x, z: q.p.z, r: 0.4 }); });
       for (let n = 0; n < posts.length; n++) { const A = posts[n], B = posts.find(q => q.sd === A.sd && q.i === A.i + every); if (!B) continue;
         const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(V3(A.p.x + (B.p.x - A.p.x) * t, 7.8 - Math.sin(Math.PI * t) * 1.6, A.p.z + (B.p.z - A.p.z) * t)); }
         const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.05, 4, false), M.ink); add(cord);
         [0.25, 0.5, 0.75].forEach(t => { const p = pts[Math.round(t * 12)]; lanternAt(p.x, p.y - 1.0, p.z, 0.9); }); } };
-    lanternRow(8, 62, 6); lanternRow(122, 150, 6); lanternRow(160, 246, 6); lanternRow(458, 568, 6); lanternRow(679, 819, 6); lanternRow(825, 865, 6);
+    lanternRow(8, 62, 9); lanternRow(683, 737, 9, [1]);
 
     // ======================================================================
     // PORTAIS TORII sobre a pista
@@ -298,10 +330,10 @@
       }
     });
     // lanterna de pedra (tōrō)
-    function stoneLantern(p) { const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
-      [[1.4, 0.5, 1.4, 0.25], [0.45, 1.6, 0.45, 1.3], [1.2, 0.35, 1.2, 2.25], [0.9, 0.9, 0.9, 2.85], [1.7, 0.4, 1.7, 3.5], [0.4, 0.5, 0.4, 3.95]].forEach(([w, h, d, y]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M.stone); m.position.y = y; m.castShadow = true; g.add(m); });
-      const lit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.95), M.lantern); lit.position.y = 2.85; g.add(lit); add(g); tr.obstacles.push({ x: p.x, z: p.z, r: 0.8 });
-      const gl = ctx.glowSpr(0xffa050, 5, 0.35); gl.position.set(p.x, 2.9, p.z); gl.userData.lampScale = 0.22; tr.lamps.push(gl); }
+    // lanterna de pedra (tōrō) sextavada: base, haste com anel, plataforma, caixa de luz com janelas que acendem, telhado de
+    // beiral curvo e joia (hōju) em cima. Só guarda o lugar aqui: todas viram 2 malhas instanciadas no fim
+    function stoneLantern(p) { stones.push({ x: p.x, z: p.z, ry: rnd() * 6.283 }); tr.obstacles.push({ x: p.x, z: p.z, r: 0.8 });
+      const gl = ctx.glowSpr(0xffa050, 5, 0.35); gl.position.set(p.x, 2.85, p.z); gl.userData.lampScale = 0.22; tr.lamps.push(gl); }
 
     // ======================================================================
     // PAGODES, RODA-GIGANTE, BARRACAS
@@ -347,12 +379,20 @@
         lights.forEach(L => { _p.set(Math.sin(L.a) * R, Math.cos(L.a) * R, 2.3).applyAxisAngle(V3(0, 0, 1), wheel.rotation.z); _p.y += hub; _p.applyAxisAngle(V3(0, 1, 0), rotY); L.gl.position.set(x + _p.x, _p.y, z + _p.z); }); });
       reserve(x, z, 26); tr.blockers.push({ x, y: hub, z, r: R });
     }
+    // barraquinha (yatai): balcão com saia colorida, toldo listrado de duas águas, cortina noren de 3 abas, placa e
+    // tigelas no balcão
     function stall(x, z, rotY, col) {
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
-      const ctr = new THREE.Mesh(new THREE.BoxGeometry(6, 1.6, 3), M.wood); ctr.position.y = 0.8; g.add(ctr);
-      [-2.8, 2.8].forEach(px => [-1.3, 1.3].forEach(pz => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.6, 0.25), M.wood); p.position.set(px, 1.8, pz); g.add(p); }));
-      const rf = new THREE.Mesh(new THREE.BoxGeometry(7, 0.5, 4.2), lam(col)); rf.position.y = 3.8; rf.rotation.x = 0.12; g.add(rf);
-      const noren = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 0.08), lam(0xf3ece0)); noren.position.set(0, 3.1, 1.95); g.add(noren);
+      const box = (w, h, d, m, px, py, pz, rx) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); if (rx) o.rotation.x = rx; g.add(o); return o; };
+      const cm = lam(col), cream = lam(0xf3ece0);
+      box(6, 1.3, 2.6, M.wood, 0, 0.65, 0); box(6.4, 0.16, 3.0, M.plank, 0, 1.38, 0.05); box(6.1, 1.0, 0.06, cm, 0, 0.7, 1.33);
+      [-2.85, 2.85].forEach(px => [-1.2, 1.2].forEach(pz => box(0.22, 3.9, 0.22, M.wood, px, 1.95, pz)));
+      for (let k = 0; k < 7; k++) { const m = k % 2 ? cream : cm, px = -3.0 + k; box(1.0, 0.16, 2.1, m, px, 4.05, 0.85, 0.42); box(1.0, 0.16, 2.1, m, px, 4.05, -0.85, -0.42); }   // toldo listrado
+      box(7.1, 0.22, 0.22, M.redDark, 0, 4.48, 0);                                                                           // cumeeira
+      [-1.95, 0, 1.95].forEach(px => { box(1.85, 0.95, 0.05, cream, px, 3.05, 1.72); box(1.85, 0.16, 0.06, cm, px, 2.66, 1.73); });   // noren
+      box(2.6, 0.75, 0.14, M.red, 0, 5.05, 0); box(2.8, 0.12, 0.18, M.gold, 0, 5.47, 0);                                      // placa
+      const bowl = new THREE.CylinderGeometry(0.32, 0.2, 0.22, 10), bm = [M.red, M.gold, cream];
+      for (let k = 0; k < 4; k++) { const o = new THREE.Mesh(bowl, bm[k % 3]); o.position.set(-2.1 + k * 1.4, 1.57, 0.6); g.add(o); }
       lanternAt(x + Math.sin(rotY) * 2.2, 3, z + Math.cos(rotY) * 2.2, 0.8);
       add(g); reserve(x, z, 5); tr.obstacles.push({ x, z, r: 3.2 });
     }
@@ -369,12 +409,13 @@
     // ======================================================================
     // lanternas no guarda-corpo do elevado: poste curto na mureta com a lanterna em cima (giram junto nos trechos de hover)
     { const postG = new THREE.CylinderGeometry(0.14, 0.18, 2.4, 6);
-      runs(elevated).forEach(([a, b]) => { for (let i = a + 5; i <= b - 3; i += 9) { const k = wrapI(i);
-        [-1, 1].forEach(sd => { const q = WP ? WP.quatAt(k, new THREE.Quaternion()) : new THREE.Quaternion();
+      runs(elevated).forEach(([a, b]) => { for (let i = a + 5; i <= b - 3; i += 15) { const k = wrapI(i), zr = WP && WP.zones.find(q => q.kind === 'ride' && i >= q.a - 4 && i <= q.b + 4);
+        [-1, 1].forEach(sd => { if (zr && sd === Math.sign(zr.rad)) return;   // crista da muralha: lá fica o dragão
+          const q = WP ? WP.quatAt(k, new THREE.Quaternion()) : new THREE.Quaternion();
           const pm = side(k, sd * (RL + 0.3), roadY(k) + 1.35 + 1.2), pl = side(k, sd * (RL + 0.3), roadY(k) + 1.35 + 2.4 + 0.8);
           if (WP) { WP.mapNode(k, pm); WP.mapNode(k, pl); }
           const m = new THREE.Mesh(postG, M.ink); m.position.copy(pm); m.quaternion.copy(q); add(m);
-          lanternAt(pl.x, pl.y, pl.z, 0.75, false, q, (i / 9 | 0) % 3 === 0 ? 0xf3ead8 : 0xe2492f); }); } }); }
+          lanternAt(pl.x, pl.y, pl.z, 0.75, false, q, (i / 15 | 0) % 3 === 0 ? 0xf3ead8 : 0xe2492f); }); } }); }
     // cordões de lanternas atravessando a pista: postes vermelhos altos dos dois lados, lanternas vermelhas e brancas
     { const tallG = new THREE.CylinderGeometry(0.28, 0.34, 1, 8), capG = new THREE.SphereGeometry(0.5, 8, 6);
       OVER.forEach(i => { const k = wrapI(i); if (elevated(k) || nearTorii(k)) return;
@@ -469,7 +510,7 @@
           const sc = wantIn ? c.d : -c.d + rnd() * 25; if (sc > bs) { bs = sc; best = c; } }
         return best; };
       if (window.ParqueVila) { const r = ParqueVila.build({ tr, add, S, T, N, W, CB, side, rnd, LO, MID, C, M, lam, mergeColored, M4, reserve, isFree, distTrack, inCutArea, spot, faceTrack, lanternAt, stoneLantern, elevated, wrapI, inside: ctx.inside, bigFree });
-        console.info('[parque] vila: ' + r.houses + ' casas, ' + r.crowd + ' pessoas'); } }
+        console.info('[parque] vila: ' + r.houses + ' casas'); } }
 
     // ======================================================================
     // CEREJEIRAS e BAMBUS (instanciados)
@@ -508,12 +549,34 @@
 
     // festival nos trechos de hover: portais do dragão, dragões voadores, balões-lanterna e fogos (js/mundo/parque-festa.js)
     if (window.ParqueFesta) { const r = ParqueFesta.build({ tr, add, S, T, N, W, CB, side, rnd, LO, MID, lanternAt, distTrack, wrapI, roadY, glowSpr: ctx.glowSpr }); tr.festa = r; }
-    // lanternas de papel (todas numa malha instanciada: corpo + tampas)
-    if (lanterns.length) { const body = new THREE.SphereGeometry(0.75, 12, 8), cap = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 10);
-      const im = new THREE.InstancedMesh(body, M.lanternI, lanterns.length), ic = new THREE.InstancedMesh(cap, M.ink, lanterns.length * 2), d = new THREE.Object3D(), cc = new THREE.Color(), off = V3(0, 0, 0);
-      lanterns.forEach((l, k) => { d.position.set(l.x, l.y, l.z); if (l.q) d.quaternion.copy(l.q); else d.quaternion.identity(); d.scale.set(l.s, l.s * 1.25, l.s); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, cc.set(l.c));
-        [-1, 1].forEach((sg, j) => { off.set(0, sg * 0.95 * l.s, 0); if (l.q) off.applyQuaternion(l.q); d.position.set(l.x + off.x, l.y + off.y, l.z + off.z); d.scale.setScalar(l.s); d.updateMatrix(); ic.setMatrixAt(k * 2 + j, d.matrix); }); });
+    // lanternas de papel (todas em 2 malhas instanciadas): corpo torneado de chōchin com costelas de bambu marcadas (cor por
+    // vértice x cor do papel por instância) + ferragens (tampas pretas, alça, cordão e borla dourada)
+    if (lanterns.length) {
+      const prof = []; for (let k = 0; k <= 14; k++) { const t = k / 14; prof.push(new THREE.Vector2(0.4 + 0.38 * Math.pow(Math.sin(Math.PI * t), 0.8), -0.95 + t * 1.9)); }
+      const body = new THREE.LatheGeometry(prof, 16), bp = body.attributes.position, bc = new Float32Array(bp.count * 3);
+      for (let v = 0; v < bp.count; v++) { const j = v % prof.length, c = j % 2 ? 0.74 : 1; bc[v * 3] = bc[v * 3 + 1] = bc[v * 3 + 2] = c; }
+      body.setAttribute('color', new THREE.BufferAttribute(bc, 3)); M.lanternI.vertexColors = true;
+      const hw = mergeColored([{ g: new THREE.CylinderGeometry(0.44, 0.46, 0.2, 12), col: C.ink, m: M4(0, 1.0, 0) }, { g: new THREE.CylinderGeometry(0.46, 0.44, 0.2, 12), col: C.ink, m: M4(0, -1.0, 0) },
+        { g: new THREE.TorusGeometry(0.16, 0.04, 4, 10), col: C.ink, m: M4(0, 1.22, 0) }, { g: new THREE.CylinderGeometry(0.03, 0.03, 0.3, 4), col: 0xc0392b, m: M4(0, -1.25, 0) },
+        { g: new THREE.SphereGeometry(0.08, 6, 4), col: C.gold, m: M4(0, -1.42, 0) }, { g: new THREE.ConeGeometry(0.13, 0.55, 8), col: C.gold, m: M4(0, -1.72, 0, Math.PI, 0, 0) }]);
+      const im = new THREE.InstancedMesh(body, M.lanternI, lanterns.length), ic = new THREE.InstancedMesh(hw, M.vcolI, lanterns.length), d = new THREE.Object3D(), cc = new THREE.Color();
+      lanterns.forEach((l, k) => { d.position.set(l.x, l.y, l.z); if (l.q) d.quaternion.copy(l.q); else d.quaternion.identity(); d.scale.setScalar(l.s); d.updateMatrix(); im.setMatrixAt(k, d.matrix); ic.setMatrixAt(k, d.matrix); im.setColorAt(k, cc.set(l.c)); });
       add(im); add(ic); }
+    // lanternas de pedra (tōrō), também instanciadas: pedra (cor por vértice) + janelas da caixa de luz (acendem à noite)
+    if (stones.length) {
+      const hex = (rt, rb, h) => new THREE.CylinderGeometry(rt, rb, h, 6), roof = new THREE.CylinderGeometry(0.14, 1.0, 0.5, 6), rp = roof.attributes.position;
+      for (let v = 0; v < rp.count; v++) if (rp.getY(v) < 0) rp.setY(v, rp.getY(v) + 0.08); roof.computeVertexNormals();
+      const st = C.stone, st2 = 0xa09684, parts = [{ g: hex(0.72, 0.82, 0.42), col: st2, m: M4(0, 0.21, 0) }, { g: hex(0.5, 0.62, 0.22), col: st, m: M4(0, 0.53, 0) },
+        { g: new THREE.CylinderGeometry(0.22, 0.27, 1.45, 10), col: st, m: M4(0, 1.36, 0) }, { g: new THREE.TorusGeometry(0.25, 0.06, 5, 12), col: st2, m: M4(0, 1.36, 0, Math.PI / 2, 0, 0) },
+        { g: hex(0.6, 0.42, 0.3), col: st, m: M4(0, 2.22, 0) }, { g: hex(0.46, 0.46, 0.14), col: st2, m: M4(0, 2.43, 0) }, { g: hex(0.46, 0.46, 0.14), col: st2, m: M4(0, 3.13, 0) },
+        { g: roof, col: st2, m: M4(0, 3.45, 0) }, { g: hex(0.2, 0.26, 0.14), col: st, m: M4(0, 3.76, 0) },
+        { g: new THREE.SphereGeometry(0.2, 10, 8), col: st, m: M4(0, 3.98, 0, 0, 0, 0, 1, 1.1, 1) }, { g: new THREE.ConeGeometry(0.11, 0.26, 8), col: st, m: M4(0, 4.27, 0) }];
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; parts.push({ g: new THREE.ConeGeometry(0.08, 0.32, 5), col: st2, m: M4(Math.sin(a) * 0.98, 3.3, Math.cos(a) * 0.98, Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9) }); }   // pontas do beiral (nos cantos) viradas para cima
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; parts.push({ g: new THREE.BoxGeometry(0.12, 0.56, 0.12), col: st, m: M4(Math.sin(a) * 0.41, 2.78, Math.cos(a) * 0.41, 0, a, 0) }); }   // colunas da caixa de luz
+      const sg = mergeColored(parts), lg = hex(0.36, 0.36, 0.56);   // miolo aceso, visto entre as colunas
+      const is = new THREE.InstancedMesh(sg, M.vcolI, stones.length), il = new THREE.InstancedMesh(lg, M.lantern, stones.length), d = new THREE.Object3D();
+      stones.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, o.ry, 0); d.updateMatrix(); is.setMatrixAt(k, d.matrix); d.position.y = 2.78; d.updateMatrix(); il.setMatrixAt(k, d.matrix); });
+      is.castShadow = true; add(is); add(il); }
 
     // cenário (scenery.js) não nasce em cima de construções, atalhos e trechos girados
     const zoneNear = (x, z) => !!(WP && WP.zones.some(q => { const b = q.box; return x > b[0] - 30 && x < b[1] + 30 && z > b[2] - 30 && z < b[3] + 30; }) && WP.locate({ x, z }, null) >= 0);
