@@ -259,21 +259,21 @@ Antes de cada corrida você escolhe as regras:
 
 <br>
 
-- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). A pista **inclina aos poucos**: no primeiro hover vira uma **curva compensada** de 45° (a borda de fora sobe, estilo velódromo) e no **Túnel do Dragão** faz uma **onda** suave dentro dos anéis, inclinando para um lado e depois para o outro. O kart e a câmera seguem a pista sem puxão, e a inclinação ajuda a fazer a curva: é só seguir o que aparece na tela.
-- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150°, inclinada, numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. O Túnel do Dragão também sobe até 20 m.
-- 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. No Túnel do Dragão os anéis acendem quando você passa.
-- 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um dragão de jade serpenteia por cima do Túnel do Dragão (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
+- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). A pista **inclina aos poucos**: no primeiro hover vira uma **curva compensada** de 45° (a borda de fora sobe, estilo velódromo) e na **Muralha do Dragão** vira um **wallride**: na reta longa a pista sobe pelo lado direito até virar uma **parede de 72°**, segura um bom trecho e desce antes da curva. Na parede a câmera gira só parte do caminho, então a pista fica um pouco inclinada na tela e dá para ver que você está de lado. O kart e a câmera seguem a pista sem puxão, e a inclinação ajuda a fazer a curva: é só seguir o que aparece na tela.
+- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150°, inclinada, numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. A Muralha do Dragão fica num elevado de 9 m e a crista da parede passa dos 50 m.
+- 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. Na Muralha do Dragão, as **setas douradas** pintadas na parede têm uma luz que corre para a frente e piscam quando você passa.
+- 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um **dragão de jade gigante** fica deitado na crista da Muralha do Dragão, ondulando; na saída o pescoço dele desce por cima da pista e você passa por baixo da cabeça (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
 - 🌕 **Noite de festival:** a corrida começa no pôr do sol e a noite dura mais. À noite o céu fica índigo e violeta, o horizonte ganha uma névoa âmbar de cidade iluminada, uma **lua cheia grande e alaranjada** aparece baixa no céu e a imagem fica mais colorida: lanternas, **letreiros de neon** dos prédios e fogos brilham mais, e cada estouro de fogos **ilumina a pista com a cor dele**. (Com os efeitos no modo simples, o brilho extra fica desligado.)
 - 🏆 **Pódio do festival:** terminando no Parque Sakura, a premiação é num palco de festival japonês com torii, cerejeiras, lanternas, um dragão por cima do palco e fogos.
-- 🏮 **Clima de festival:** cordões de lanternas atravessando a pista, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
-- 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu), **público** que pula quando os karts passam e **garças** voando.
+- 🏮 **Clima de festival:** alguns cordões de lanternas na reta da largada e na rua das barraquinhas, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
+- 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu) e **garças** voando.
 - 💥 **Batida que dá turbo:** no hover, bater em outro kart ou nos **pilares dourados** da pista dá um turbo na hora (e uma girada).
 - 🤫 **Dois atalhos difíceis:** duas **rampas** na beira da pista lançam o kart para a **ponte vermelha do lago de carpas** e para a **passarela do jardim zen**. Para pousar, chegue **reto e no embalo** (quase na velocidade máxima). Pulo fraco cai na água ou na areia!
 
 <div align="center">
-<img src="docs/manual/parque-sakura-tunel.jpg" alt="Túnel do Dragão" width="70%">
+<img src="docs/manual/parque-sakura-muralha.jpg" alt="Muralha do Dragão" width="70%">
 
-<sub><i>De cabeça para baixo no Túnel do Dragão.</i></sub>
+<sub><i>Andando na parede da Muralha do Dragão, com o dragão de jade deitado na crista.</i></sub>
 </div>
 
 > [!NOTE]

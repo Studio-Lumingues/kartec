@@ -3,11 +3,13 @@
 //
 //  * PORTAIS DO DRAGÃO no 1º hover: arcos laqueados com pérola dourada, presos na pista girada. Passar por dentro acende
 //    o arco, dá um empurrão de turbo (para todos, bots também) e, se foi você, solta um fogo de artifício em cima do portal.
-//    Os anéis do Túnel do Dragão acendem em sequência quando você passa.
-//  * DRAGÕES VOADORES (dragao.js): dois dragões de festival dão voltas por cima da curva de 150° (um persegue a pérola)
-//    e um terceiro serpenteia por cima dos anéis do Túnel do Dragão. À noite acendem como lanternas.
-//  * BALÕES-LANTERNA gigantes flutuando dos dois lados das pistas de hover (girados junto com a pista: quem anda na parede
-//    os vê "em pé" ao lado) e LANTERNAS DO CÉU subindo devagar do parque.
+//  * MURALHA DO DRAGÃO (wallride do 2º hover): setas douradas pintadas no asfalto da parede, com uma luz que corre para a
+//    frente e pisca quando você passa; um dragão de jade gigante fica deitado na crista da parede, ondulando, e o pescoço
+//    dele desce por cima da pista na saída (os karts passam por baixo da cabeça).
+//  * DRAGÕES VOADORES (dragao.js): dois dragões de festival dão voltas por cima da curva de 150° (um persegue a pérola).
+//    À noite acendem como lanternas.
+//  * BALÕES-LANTERNA gigantes: na curva compensada, girados junto com a pista (quem anda inclinado os vê "em pé" ao lado);
+//    na muralha, em pé no céu do lado aberto (quem anda na parede os vê "em cima"). LANTERNAS DO CÉU sobem do parque.
 //  * FOGOS DE ARTIFÍCIO (fogos.js): de vez em quando (mais à noite), em cada volta sua, na última volta e uma chuva final
 //    quando você cruza a chegada.
 // =====================================================================================
@@ -22,8 +24,13 @@
     const night = () => (window.Env && Env.nightF) || 0;
     const sfx = (fn, ...a) => { try { const X = window.UI && UI.Sfx; if (X && X[fn]) X[fn](...a); } catch (e) { } };
     const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
-    const wall = WP.zones.find(z => z.kind === 'wall' || z.kind === 'bank'), roll = WP.zones.find(z => z.tunnel);
-    const _q = new THREE.Quaternion(), _p = V3(0, 0, 0), _a = V3(0, 0, 0), _o = new THREE.Object3D();
+    const wall = WP.zones.find(z => z.kind === 'wall' || z.kind === 'bank'), ride = WP.zones.find(z => z.kind === 'ride');
+    const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = V3(0, 0, 0), _a = V3(0, 0, 0), _o = new THREE.Object3D();
+    const sstep = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+    // ponto plano no nó fracionário u (lateral lat, h acima do asfalto)
+    const flatAt = (u, lat, h, out) => { const i = Math.floor(u), f = u - i, a = wrapI(i), b = wrapI(i + 1);
+      const tx = T[a].x + (T[b].x - T[a].x) * f, tz = T[a].z + (T[b].z - T[a].z) * f, tl = Math.hypot(tx, tz) || 1;
+      return out.set(S[a].x + (S[b].x - S[a].x) * f + tz / tl * lat, roadY(u) + h, S[a].z + (S[b].z - S[a].z) * f - tx / tl * lat); };
     const glows = [];   // materiais com brilho noturno próprio
 
     // ======================================================================
@@ -80,15 +87,20 @@
         gates.push({ i: k, g, pearl, light, lm, pm, gl, flash: 0, ph: n * 1.3 });
       });
     }
-    // anéis do túnel: um aro de luz em cada anel (acende quando você passa)
-    const tunnel = [];
-    if (roll) {
-      const RR = roll.tunR, nR = Math.max(4, Math.round((roll.b - roll.a + 16) / 11)), stR = (roll.b - roll.a + 16) / (nR - 1);
-      const geo = new THREE.TorusGeometry(RR - 1.3, 0.3, 6, LO ? 40 : 64);
-      for (let n = 0; n < nR; n++) { const i = Math.round(roll.a - 8 + n * stR), k = wrapI(i);
-        const m = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }); m.userData.unique = true;
-        const r = new THREE.Mesh(geo, m); r.position.set(S[k].x, roadY(k) + roll.tunY, S[k].z); r.rotation.y = Math.atan2(T[k].x, T[k].z); r.userData.dynamic = true; add(r);
-        tunnel.push({ i: k, m, flash: 0 }); }
+    // setas da muralha: um "V" dourado por fileira, pintado no asfalto da parede (cada vértice segue a pista girada)
+    const arrows = [];
+    if (ride) {
+      const pos = [], col = [], idx = [], P = V3(0, 0, 0), cw = 8, cd = 1.7, ct = 0.75;   // meia largura (m), profundidade e espessura (nós)
+      const vtx = (u, lat) => { flatAt(u, lat, 0.1, P); WP.mapNode(u, P); pos.push(P.x, P.y, P.z); col.push(1, 0.8, 0.3); return pos.length / 3 - 1; };
+      for (let u0 = ride.a + 7, r = 0; u0 <= ride.b - 9; u0 += 5.5, r++) { const v0 = pos.length / 3;
+        [-1, 1].forEach(sd => { let pa = -1, pb = -1; for (let q = 0; q <= 4; q++) { const t = q / 4, lat = sd * cw * (1 - t), uu = u0 + cd * t, a1 = vtx(uu, lat), b1 = vtx(uu + ct, lat);
+          if (pa >= 0) idx.push(pa, a1, pb, pb, a1, b1); pa = a1; pb = b1; } });
+        arrows.push({ i: wrapI(Math.round(u0 + cd)), v0, v1: pos.length / 3, flash: 0 }); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+      g.computeBoundingSphere();
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      m.userData.unique = true; m.userData.noToon = true;
+      const mesh = new THREE.Mesh(g, m); mesh.userData.dynamic = true; mesh.userData.noOutline = true; mesh.renderOrder = 2; add(mesh); arrows.attr = g.attributes.color;
     }
 
     // ======================================================================
@@ -107,16 +119,18 @@
         mk({ segs: LO ? 26 : 40, len: 150, r: 3.4, top: 0xd52a1e, belly: 0xffcf5a, fin: 0xffc21a, mane: 0x2fae7a }, 95, 66, 0.11, 0);
         if (!LO) mk({ segs: 34, len: 125, r: 3.0, top: 0xe8a81a, belly: 0xfff0b8, fin: 0xd8261c, mane: 0xd8261c, pearl: false }, 122, 80, 0.11, Math.PI * 0.85);
       }
-      // dragão de jade serpenteando por cima dos anéis do túnel
-      if (roll) {
-        const RR = roll.tunR, span = roll.b - roll.a + 20, d = Dragao.create({ segs: LO ? 40 : 64, len: span * 3.9, r: 3.6, top: 0x1f9a6a, belly: 0xf6e3a0, fin: 0xffc21a, mane: 0xd8261c });
+      // dragão de jade deitado na crista da muralha (logo depois do guarda-corpo de cima), ondulando devagar. Perto da saída
+      // o pescoço desce para o meio da pista e a cabeça fica por cima dela, olhando para a frente (os karts passam por baixo)
+      if (ride) {
+        const hs = Math.sign(ride.rad), uH = ride.b - 9, uT = ride.a + 6, span = uH - uT, len = span * 3.9, r = 3.4;
+        const d = Dragao.create({ segs: LO ? 40 : 60, len, r, top: 0x1f9a6a, belly: 0xf6e3a0, fin: 0xffc21a, mane: 0xd8261c });
         add(d.group); glows.push(d);
-        const ax = V3(0, 0, 0), pv = V3(0, 0, 0);
-        d.path = (s, t, out, up) => { const u = roll.b + 10 - s * span, i0 = Math.floor(u), f = u - i0, a = wrapI(i0), b = wrapI(i0 + 1);
-          ax.set(T[a].x + (T[b].x - T[a].x) * f, 0, T[a].z + (T[b].z - T[a].z) * f).normalize();
-          pv.set(S[a].x + (S[b].x - S[a].x) * f, roadY(a) + (roadY(b) - roadY(a)) * f + roll.tunY, S[a].z + (S[b].z - S[a].z) * f);
-          const phi = 1.25 * Math.sin(s * 1.2 * Math.PI * 2 - t * 0.5), rr = RR + 6 + 1.2 * Math.sin(s * 20 - t * 2.5);
-          _q.setFromAxisAngle(ax, phi); out.set(0, rr, 0).applyQuaternion(_q); if (up) up.copy(out).normalize(); out.add(pv); };
+        const crest = hs * (W + CB + 0.8 + r * 0.75), neck = Math.min(0.22, 36 / len);
+        d.path = (s, t, out, up) => { const u = uH - s * span, ph = s * 34 - t * 1.7;
+          let lat = crest + hs * 1.1 * Math.sin(ph), h = 1.5 + r * 0.3 + 1.5 * Math.cos(ph);
+          if (s < neck) { const e = sstep(1 - s / neck); lat *= 1 - e; h += e * 17; }
+          flatAt(u, lat, h, out); WP.mapNode(u, out);
+          if (up) up.set(0, 1, 0).applyQuaternion(WP.quatAt(u, _q2)); };
         dragons.push(d);
       }
     }
@@ -127,7 +141,8 @@
     const balloons = [];
     { const spots = [];
       if (wall) for (let i = wall.a + 16; i < wall.b - 8; i += 22) spots.push([i, (spots.length % 2 ? 1 : -1), 20 + (spots.length % 3) * 5]);
-      if (roll) for (let i = roll.a - 6; i < roll.b + 8; i += 20) [-1, 1].forEach(sd => spots.push([i + (sd > 0 ? 10 : 0), sd, 44]));
+      // muralha: em pé no céu do lado aberto (para onde a parede olha), na altura do meio da parede
+      if (ride) for (let i = ride.a + 10, j = 0; i < ride.b - 6; i += 17, j++) spots.push([i, -Math.sign(ride.rad), 22 + (j % 3) * 7, W + CB + 26 + (j % 2) * 16]);
       const n = spots.length;
       if (n) {
         const bodyG = new THREE.SphereGeometry(1, 16, 12); bodyG.scale(1, 1.18, 1);
@@ -138,8 +153,8 @@
         const ib = new THREE.InstancedMesh(bodyG, bm, n), ic = new THREE.InstancedMesh(capG, gm, n * 2), it = new THREE.InstancedMesh(tasG, gm, n), ir = new THREE.InstancedMesh(ribG, rm, n * 3);
         [ib, ic, it, ir].forEach(m => { m.userData.dynamic = true; m.frustumCulled = false; add(m); });
         const col = new THREE.Color(), COLS = [0xe8402c, 0xe8402c, 0xf0b040, 0xf6efe0];
-        spots.forEach(([i, sd, h], j) => { const k = wrapI(i), base = side(k, sd * (W + CB + 16), roadY(k) + h), q = new THREE.Quaternion();
-          WP.quatAt(k, q); WP.mapNode(k, base); ib.setColorAt(j, col.set(COLS[j % COLS.length]));
+        spots.forEach(([i, sd, h, out], j) => { const k = wrapI(i), base = side(k, sd * (out || W + CB + 16), roadY(k) + h), q = new THREE.Quaternion();
+          if (!out) { WP.quatAt(k, q); WP.mapNode(k, base); } ib.setColorAt(j, col.set(COLS[j % COLS.length]));
           const gl = glowSpr(0xffa050, 16, 0.35); balloons.push({ base, q, r: 5 + (j % 3), ph: j * 1.7, gl }); });
         ib.instanceColor.needsUpdate = true;
         const up = V3(0, 0, 0);
@@ -185,13 +200,18 @@
         gates.forEach(g => { if (!crossed(a, k.idx, g.i)) return; const n = tr.nearest ? tr.nearest(k.pos, k.idx) : null; if (n && Math.abs(n.lat) > W + CB + 2) return;
           if (racing && !k.finished) { const Pm = CFG.PHYS; k.boostT = Math.max(k.boostT || 0, 0.4); k.boostTint = 0; void Pm; }
           if (k === P) { g.flash = 1; sfx('spark', 2); sfx('boost'); const s = near(S[g.i].x, S[g.i].z, 400); launch(s, { type: 'sakura', pal: 'sakura', h: 80 + Math.random() * 20 }); } else g.flash = Math.max(g.flash, 0.4); });
-        if (k === P) tunnel.forEach((r, j) => { if (crossed(a, k.idx, r.i)) { r.flash = 1; sfx('tone', 600 + j * 60, 900 + j * 60, 0.12, 'sine', 0.03); } }); });
+        if (k === P) arrows.forEach((r, j) => { if (crossed(a, k.idx, r.i)) { r.flash = 1; sfx('tone', 600 + j * 45, 900 + j * 45, 0.1, 'sine', 0.025); } }); });
       gates.forEach(g => { g.flash = Math.max(0, g.flash - dt * 1.4); const pulse = 0.5 + 0.5 * Math.sin(t * 3 + g.ph);
         g.lm.opacity = 0.35 + 0.25 * pulse + 0.6 * g.flash; g.lm.color.setRGB(1, 0.72 + 0.28 * g.flash, 0.3 + 0.7 * g.flash);
         const ps = 1 + 0.08 * pulse + 0.6 * g.flash; g.pearl.scale.setScalar(ps); g.pearl.rotation.y = t;
         g.gl.material.opacity = 0.35 + 0.35 * nf + 0.6 * g.flash; g.gl.scale.setScalar(14 + 18 * g.flash); });
-      tunnel.forEach((r, j) => { r.flash = Math.max(0, r.flash - dt * 1.2); const wave = Math.max(0, Math.sin(t * 2.2 - j * 0.7));
-        r.m.opacity = 0.1 + 0.25 * nf + 0.2 * wave * (0.3 + nf) + 0.8 * r.flash; r.m.color.setRGB(1, 0.6 + 0.4 * r.flash, 0.25 + 0.75 * r.flash); });
+      // setas: luz que corre para a frente + piscada clara quando você passa
+      if (arrows.attr) { const ca = arrows.attr.array;
+        const dim = 1 - 0.3 * nf;   // à noite o brilho (bloom) já espalha a luz: cor um pouco mais baixa para não ofuscar
+        arrows.forEach((r, j) => { r.flash = Math.max(0, r.flash - dt * 1.6); const wave = Math.pow(Math.max(0, Math.sin(t * 5 - j * 0.75)), 3), e = Math.min(1, 0.35 + 0.15 * nf + 0.45 * wave + 0.8 * r.flash);
+          const cr = (0.62 + 0.38 * e) * dim, cg = (0.36 + 0.5 * e + 0.1 * r.flash) * dim, cb = (0.1 + 0.2 * e + 0.3 * r.flash) * dim;
+          for (let v = r.v0; v < r.v1; v++) { ca[v * 3] = cr; ca[v * 3 + 1] = cg; ca[v * 3 + 2] = cb; } });
+        arrows.attr.needsUpdate = true; }
       // ---- dragões, balões, lanternas do céu (só perto da câmera: longe ninguém vê o detalhe) ----
       const cam = window.Fx && Fx.cam;
       dragons.forEach(d => { d.pose(d.path, t); });
@@ -212,7 +232,7 @@
       if (F.points && F.points.material) { const m = F.points.material; if (m._s0 == null) m._s0 = m.size; m.size = m._s0 * (1 + 0.35 * nf); }   // fagulhas mais gordas à noite (mais brilho)
       F.step(dt, cam ? cam.position : null);
     });
-    return { fogos: F, gates, dragons };
+    return { fogos: F, gates, dragons, arrows };
   }
   window.ParqueFesta = { build };
 })();

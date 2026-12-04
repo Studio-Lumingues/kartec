@@ -7,7 +7,7 @@
 //  * VILA de casinhas (machiya) de parede caiada, madeira escura e telhado de telha, com janelas de papel que acendem à noite;
 //  * PRÉDIOS do bairro: torres de vários andares com beirais em cada piso e placas verticais coloridas;
 //  * FLORESTA DE BAMBU densa nos dois lados de uma reta (dá para atravessar um corredor de bambu) e um bosque grande;
-//  * PÚBLICO nas beiras da pista (balança e pula quando os karts passam) e garças voando em bando.
+//  * garças voando em bando (o público que ficava nos canteiros da beira da pista saiu: poluía a visão da pista).
 // Tudo instanciado ou juntado por material (geometria parada vira poucos desenhos depois do GEO.mergeByMaterial).
 // =====================================================================================
 (function () {
@@ -187,36 +187,6 @@
       console.info('[parque] bambus da floresta: ' + list.length); }
 
     // ======================================================================
-    // PÚBLICO na beira da pista: kimonos coloridos, balança e pula quando um kart passa perto
-    // ======================================================================
-    const crowd = [];
-    { const spots = [[4, 26, 1], [36, 60, -1], [96, 116, 1], [164, 186, 1], [458, 487, -1], [497, 519, 1], [681, 707, -1], [789, 817, 1], [827, 859, -1]];
-      spots.forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 1) { if (rnd() < 0.45) continue; const k = wrapI(i); if (elevated(k)) continue;
-        const dd = W + CB + 5.2 + rnd() * 5, p = side(k, sd * dd, 0); if (inCutArea(p.x, p.z) || !isFree(p.x, p.z, 0.7)) continue;
-        crowd.push({ x: p.x, z: p.z, ry: faceTrack(p, k) + (rnd() - 0.5) * 0.6, ph: rnd() * 6.283, s: 0.85 + rnd() * 0.3, i: k, c: [0xc0392b, 0x2f4f7f, 0xe9a23b, 0xf0a7bd, 0x5aa7a0, 0xf3ead8, 0x8c5aa8][Math.floor(rnd() * 7)], jump: 0 }); } });
-      // um "grupinho" vira um obstáculo só (o kart não atravessa as pessoas)
-      for (let k = 0; k < crowd.length; k += 4) tr.obstacles.push({ x: crowd[k].x, z: crowd[k].z, r: 1.2 });
-      if (crowd.length) {
-        const bodyG = mergeColored([{ g: new THREE.CylinderGeometry(0.28, 0.55, 1.45, 8), col: 0xffffff, m: M4(0, 0.72, 0) }, { g: new THREE.BoxGeometry(0.75, 0.16, 0.5), col: 0xd8c7a0, m: M4(0, 0.95, 0) },
-          { g: new THREE.CylinderGeometry(0.1, 0.12, 0.7, 5), col: 0xffffff, m: M4(0.42, 1.05, 0.12, 0.5, 0, -0.5) }, { g: new THREE.CylinderGeometry(0.1, 0.12, 0.7, 5), col: 0xffffff, m: M4(-0.42, 1.05, 0.12, 0.5, 0, 0.5) }]);
-        const headG = mergeColored([{ g: new THREE.SphereGeometry(0.27, 10, 8), col: 0xf1c9a5, m: M4(0, 1.72, 0) }, { g: new THREE.SphereGeometry(0.29, 10, 6, 0, 6.283, 0, 1.6), col: 0x2b2327, m: M4(0, 1.75, -0.03) }, { g: new THREE.SphereGeometry(0.13, 6, 5), col: 0x2b2327, m: M4(0, 2.0, -0.12) }]);
-        const body = new THREE.InstancedMesh(bodyG, lam(0xffffff, { vertexColors: true }), crowd.length), head = new THREE.InstancedMesh(headG, lam(0xffffff, { vertexColors: true }), crowd.length);
-        body.userData.dynamic = head.userData.dynamic = true; body.castShadow = true; const cc = new THREE.Color();
-        crowd.forEach((o, k) => body.setColorAt(k, cc.set(o.c)));
-        const d = new THREE.Object3D(), Gm = () => window.Game;
-        let acc = 0;
-        const step = (t, dt) => { acc += dt; const G = Gm(), ks = (G && G.karts) || [], cam = window.Fx && Fx.cam;
-          crowd.forEach((o, k) => { // quem tem kart passando perto pula (torcida)
-            if (acc > 0.2) for (const kt of ks) { if (kt && kt.pos && Math.abs(kt.idx - o.i) < 6 && Math.hypot(kt.pos.x - o.x, kt.pos.z - o.z) < 34) { o.jump = Math.max(o.jump, 1); break; } }
-            o.jump = Math.max(0, o.jump - dt * 0.8);
-            const hop = o.jump > 0 ? Math.abs(Math.sin(t * 9 + o.ph)) * 0.45 * o.jump : 0, bob = Math.sin(t * 2.2 + o.ph) * 0.04;
-            d.position.set(o.x, hop + bob, o.z); d.rotation.set(0, o.ry + Math.sin(t * 0.8 + o.ph) * 0.15, Math.sin(t * 1.7 + o.ph) * 0.04); d.scale.setScalar(o.s); d.updateMatrix(); body.setMatrixAt(k, d.matrix); head.setMatrixAt(k, d.matrix); });
-          if (acc > 0.2) acc = 0;
-          body.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true; };
-        step(0, 0); add(body); add(head); tr.animated.push(step);
-      } }
-
-    // ======================================================================
     // GARÇAS voando em bando (asas batendo, círculos largos no céu)
     // ======================================================================
     { const bodyG = mergeColored([{ g: new THREE.SphereGeometry(0.6, 8, 6), col: 0xf6f2ea, m: M4(0, 0, 0, 0, 0, 0, 0.7, 0.6, 2.0) }, { g: new THREE.CylinderGeometry(0.1, 0.16, 1.6, 5), col: 0xf6f2ea, m: M4(0, 0.5, 1.6, 0.9, 0, 0) },
@@ -232,7 +202,7 @@
         b.g.position.set(x, b.H + Math.sin(t * 0.6 + b.ph) * 2, z); b.g.rotation.set(0, Math.atan2(-Math.sin(b.a) * Math.sign(b.sp), Math.cos(b.a) * Math.sign(b.sp)), -0.18 * Math.sign(b.sp));
         const fl = Math.sin(t * 4.2 + b.ph) * 0.55; b.wl.rotation.z = fl; b.wr.rotation.z = -fl; })); }
 
-    return { crowd: crowd.length, houses: houses.length };
+    return { houses: houses.length };
   }
   window.ParqueVila = { build };
 })();

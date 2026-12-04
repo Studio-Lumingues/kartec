@@ -11,7 +11,17 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Jogo bem mais leve no PC e no celular', items: [
+    { at: 'auto', title: 'Parque Sakura: wallride na Muralha do Dragão', items: [
+      'O Túnel do Dragão virou a MURALHA DO DRAGÃO: na reta longa a pista sobe pelo lado direito e vira uma parede de 72°, segura um bom trecho e desce antes da curva. Nada de saca-rolha: é um wallride de verdade',
+      'A câmera acompanha só parte do giro na parede, então a pista fica um pouco inclinada na tela e dá para ver que você está andando de lado',
+      'Os anéis simples saíram. No lugar: setas douradas pintadas na parede com uma luz que corre para a frente e pisca quando você passa, costas da parede com escamas laqueadas de vermelho e dourado e arcobotantes segurando a parte alta',
+      'Um dragão de jade gigante fica deitado na crista da muralha, ondulando, e o pescoço dele desce por cima da pista na saída: você passa por baixo da cabeça',
+      'Bem menos varais de lanternas: sobraram poucos cordões, só na reta da largada e na rua das barraquinhas (antes eram uns 130 pela pista inteira). O guarda-corpo dos trechos elevados também ficou com menos lanternas',
+      'Saiu o público que ficava nos canteiros da beira da pista',
+      'Dragões mais caprichados: chifres curvos com galhos, espinhos na sobrancelha, franjas na bochecha, presas, bigodes ondulados, juba em duas camadas, escamas e placas na barriga, patas com garras que remam e rabo em leque de chamas',
+      'Detalhes do mapa refeitos: lanternas de papel com costelas de bambu e borla dourada, lanternas de pedra sextavadas com janelas que acendem à noite, barraquinhas com toldo listrado, cortina noren e placa, e pilares do elevado com base de pedra, anéis dourados e viga'
+    ] },
+    { at: '2026-12-03T21:46:57-03:00', title: 'Jogo bem mais leve no PC e no celular', items: [
       'O visual não mudou, mas a cena desenha menos da metade dos triângulos de antes: de 9,1 para 3,4 milhões por quadro no Circuito Clássico e de 7,8 para 2,8 milhões no Parque Sakura',
       'Árvores, grama, flores, pedras, pneus e enfeites repetidos deixam de ser desenhados quando estão fora da câmera ou longe da área de sombra. Antes saíam inteiros em todo quadro, até os que estavam atrás de você',
       'Rivais distantes usam uma versão simplificada do kart e do piloto, gerada na hora, com diferença menor que um pixel. O seu kart, o pódio e a garagem usam sempre o modelo completo',
