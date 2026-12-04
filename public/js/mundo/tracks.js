@@ -669,6 +669,8 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       const mesh = new THREE.Mesh(g, grassTone(new THREE.MeshLambertMaterial({ map: t, vertexColors: true }))); mesh.rotation.x = -Math.PI / 2; mesh.position.y = y || 0; mesh.receiveShadow = true; return add(mesh);
     }
     // instancia uma planta procedural em vários pontos
+    // malha instanciada parada espalhada pelo mapa -> blocos com culling (kart.js > GEO.chunkInstanced)
+    const chunkI = (im, cell) => window.GEO && GEO.chunkInstanced ? GEO.chunkInstanced(im, cell || 150) : im;
     function plants(kind, list, leafColor, barkTex, leafTex, opts) {
       if (!list.length) return null;
       if (kind === 'bush') {   // moita nova (Bush): folhagem recortada, 1 material, sombra com o recorte das folhas
@@ -676,7 +678,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
         list.forEach((o, i) => { d.position.set(o.x, (o.y || 0) + 0.1, o.z); d.rotation.set(0, o.r, 0); d.scale.set(o.s * (0.95 + rnd() * 0.2), o.s * (0.85 + rnd() * 0.25), o.s * (0.95 + rnd() * 0.2)); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
           im.setColorAt(i, c.setHSL(0.24 + rnd() * 0.07, 0.3 + rnd() * 0.2, 0.86 + rnd() * 0.12)); tr.blockers.push({ x: o.x, y: (o.y || 0) + 0.8 * o.s, z: o.z, r: 1.3 * o.s });
           (tr.leafSpots = tr.leafSpots || []).push({ x: o.x, z: o.z, s: o.s }); });   // scenery.js espalha folhas caídas em volta
-        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.customDepthMaterial = Bush.depthMaterial(); im.userData.noOutline = true; im.frustumCulled = false; return add(im);
+        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.customDepthMaterial = Bush.depthMaterial(); im.userData.noOutline = true; return add(chunkI(im));
       }
       const geo = PLANTS[kind](1);
       const leafM = new THREE.MeshLambertMaterial({ color: leafColor, map: TX.get(leafTex || 'leaf', 1, 1), flatShading: true, side: THREE.DoubleSide, alphaTest: 0 });
@@ -687,7 +689,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       const im = new THREE.InstancedMesh(geo, [leafM, barkM], list.length), d = new THREE.Object3D();
       const bh = kind === 'bush' ? [1, 1.4] : kind === 'pine' ? [4.5, 3] : [4.6, 3.2];
       list.forEach((o, i) => { d.position.set(o.x, o.y || 0, o.z); d.rotation.set(0, o.r, 0); d.scale.setScalar(o.s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); tr.blockers.push({ x: o.x, y: (o.y || 0) + bh[0] * o.s, z: o.z, r: bh[1] * o.s }); });
-      im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; return add(im);
+      im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; return add(chunkI(im));
     }
     // pinheiros detalhados (js/mundo/pines.js): 4 modelos numa malha só, cada árvore escolhe o seu pela posição.
     // 1 chamada de desenho para todos (+ a sombra, que respeita o modelo de cada árvore). k = escala extra.
@@ -2209,10 +2211,10 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
         rocks.length = 0; weeds.length = 0;   // desligado: com a água opaca não aparecem direito (viravam "pedrinhas" estranhas) e só custavam
         if (rocks.length) { const im = new THREE.InstancedMesh(rockG, rockM, rocks.length);
           rocks.forEach((o, i) => { d.position.set(o.x, o.y, o.z); d.rotation.set(0, o.r, 0); d.scale.set(o.s * (0.9 + rnd() * 0.4), o.s, o.s * (0.8 + rnd() * 0.4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(o.c)); });
-          im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.receiveShadow = true; im.userData.noOutline = true; add(im); }
+          im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.receiveShadow = true; im.userData.noOutline = true; add(chunkI(im)); }
         if (weeds.length) { const im = new THREE.InstancedMesh(weedG, weedM, weeds.length);
           weeds.forEach((o, i) => { d.position.set(o.x, o.y, o.z); d.rotation.set(0, o.r, 0); d.scale.set(o.s, o.h, o.s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(o.c)); });
-          im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.userData.noOutline = true; add(im); }
+          im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.userData.noOutline = true; add(chunkI(im)); }
         console.info('[água] fundo visível:', rocks.length, 'pedras e', weeds.length, 'plantas embaixo d\'água'); }
       afterGrid.forEach(f => f());                                                         // areia das margens + faixa de grama (seguem a grade)
       // altura da grade desenhada (mesma divisão dos triângulos: diagonal de (i+1,j) a (i,j+1))
@@ -2344,7 +2346,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
           for (let t = 0; n < cnt && t < cnt * 8; t++) { let x, z; if (rnd() < 0.6) { const q = side(Math.floor(rnd() * N), (rnd() > 0.5 ? 1 : -1) * (W + 5.5 + rnd() * 30), 0); x = q.x; z = q.z; } else { x = (rnd() - 0.5) * 800; z = (rnd() - 0.5) * 800; }
             if (nearTrack({ x, z }, W + 5) || !okSpot(x, z, 2)) continue;
             for (let k = 0; k < 3 && n < cnt; k++) { { const tx = x + (rnd() - 0.5) * 1.4, tz = z + (rnd() - 0.5) * 1.4; dm.position.set(tx, gy(tx, tz) - 0.05, tz); }; dm.rotation.set((rnd() - 0.5) * 0.3, rnd() * 6.28, (rnd() - 0.5) * 0.3); dm.scale.set(0.7 + rnd() * 0.8, 0.6 + rnd(), 0.7 + rnd() * 0.8); dm.updateMatrix(); im.setMatrixAt(n++, dm.matrix); } }
-          im.count = n; im.instanceMatrix.needsUpdate = true; im.frustumCulled = false; add(im); }); }
+          im.count = n; im.instanceMatrix.needsUpdate = true; add(chunkI(im)); }); }
       // ---- terreno: bacia de areia dos lagos e do rio ----
       // ---- atalhos: caminho de terra (com borda que se mistura na grama), marcas de pneu, toras na beira,
       //      postes listrados e placa com seta na entrada, e um morrinho de terra em cada ponta ----

@@ -474,8 +474,9 @@
       pool.userData.dynamic = true; pool.userData.noOutline = true; pool.userData.noShadow = true; pool.renderOrder = 1; group.add(pool); lamps.pool = pool;
     }
     // intensidade 0..1 (Kart.setNight; o pódio/garagem zeram)
-    const setLamps = nf => { lamps.flares.forEach(f => f.material.opacity = 0.45 * nf); lamps.beams.forEach(b => b.material.uniforms.uI.value = 0.3 * nf);
-      if (lamps.pool) lamps.pool.material.opacity = 0.16 * nf; };   // discretas: quem ilumina é a luz de verdade
+    // apagado (de dia) = invisível: antes as 5 peças eram desenhadas com opacidade 0 (chamadas de desenho sem nada na tela)
+    const setLamps = nf => { const on = nf > 0.001; lamps.flares.forEach(f => { f.material.opacity = 0.45 * nf; f.visible = on; }); lamps.beams.forEach(b => { b.material.uniforms.uI.value = 0.3 * nf; b.visible = on; });
+      if (lamps.pool) { lamps.pool.material.opacity = 0.16 * nf; lamps.pool.userData.lit = on; lamps.pool.visible = on; } };   // discretas: quem ilumina é a luz de verdade
     group.scale.setScalar(0.8);
     group.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) { o.castShadow = !o.userData.noShadow; o.receiveShadow = false; } });
     // sem contorno de desenho animado: o veículo é desenhado como no modelo original (o piloto mantém o dele)

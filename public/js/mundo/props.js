@@ -131,9 +131,18 @@
             const g = 0.82 + r() * 0.3; im.setColorAt(c, col.setRGB(g, g, g * (0.98 + r() * 0.04))); c++; y += STEP; }   // um apoia no outro (laterais abauladas encaixam)
           piles.push(pile); tr.obstacles.push({ x: t.p.x, z: t.p.z, r: TIRE.R * 0.92 }); });
         const _M = new THREE.Matrix4(), _S = new THREE.Vector3(1, 1, 1), _dq = new THREE.Quaternion(), _ax = new THREE.Vector3(), _P = new THREE.Vector3();
-        const write = q => { if (q.st === 0) _M.compose(_P.set(q.x, q.y, q.z), q.qh, _S); else _M.compose(q.P, q.Q, _S); im.setMatrixAt(q.i, _M); };
-        TS.forEach(write);
-        im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.userData.noOutline = true; im.frustumCulled = false; group.add(im);
+        // pilhas agrupadas em blocos de ~110 m, cada bloco com a própria esfera (com folga para os pneus que voam): o que está
+        // fora da câmera/sombra não é desenhado. Antes eram todos os pneus do mapa (centenas x 1.200 triângulos) em todo quadro.
+        const chunks = new Map(), _cc = new THREE.Color();
+        TS.forEach(q => { const key = Math.floor(q.pile.x / 110) + ',' + Math.floor(q.pile.z / 110); let L = chunks.get(key); if (!L) chunks.set(key, L = []); q.j = L.length; L.push(q); });
+        const write = q => { if (q.st === 0) _M.compose(_P.set(q.x, q.y, q.z), q.qh, _S); else _M.compose(q.P, q.Q, _S); q.im.setMatrixAt(q.j, _M); };
+        chunks.forEach(L => { const g2 = new THREE.BufferGeometry(); for (const k in A.geo.attributes) g2.setAttribute(k, A.geo.attributes[k]); if (A.geo.index) g2.setIndex(A.geo.index);   // casca: mesmos buffers, esfera própria
+          const cm = new THREE.InstancedMesh(g2, A.mat, L.length);
+          L.forEach(q => { q.im = cm; cm.setColorAt(q.j, _cc.fromArray(im.instanceColor.array, q.i * 3)); write(q); });
+          cm.instanceMatrix.needsUpdate = true; cm.instanceColor.needsUpdate = true; cm.castShadow = true; cm.receiveShadow = true; cm.userData.noOutline = true; cm.userData.noCull = true;
+          const sph = window.GEO && GEO.instSphere ? GEO.instSphere(cm, 25) : null; if (sph) { cm.geometry.boundingSphere = sph; cm.frustumCulled = true; } else cm.frustumCulled = false;
+          group.add(cm); });
+        const dirty = new Set();
         // batida: mede a velocidade do kart (de um quadro para o outro) quando ele encosta na pilha
         const lastT = new WeakMap(), loose = new Set(), RH = TIRE.R * 0.92 + 1.4 + 0.35;
         const knockPile = (pile, p, vx, vz, sp) => {
@@ -168,8 +177,8 @@
               const below = q.pile.list.filter(o => o.h < q.h).every(o => o.st === 0);
               q.V.y -= GR * dt; q.P.y += q.V.y * dt;
               if (q.P.y <= q.y) { if (!below) q.P.y = q.y; else if (q.V.y < -4) { q.P.y = q.y; q.V.y *= -0.25; } else { q.st = 0; loose.delete(q); } } }
-            write(q); });
-          im.instanceMatrix.needsUpdate = true; });
+            write(q); dirty.add(q.im); });
+          dirty.forEach(m => { m.instanceMatrix.needsUpdate = true; }); dirty.clear(); });
       }
       // cones de trânsito: corpo com faixas + base de borracha (2 chamadas de desenho para todos).
       // Derrubáveis: o kart que encosta arremessa o cone (gira, quica e some); ele reaparece no lugar depois de uns segundos.
@@ -185,7 +194,7 @@
           else { const k = Math.min(1, c.t / 0.35); sc = SC * (k < 0.7 ? k / 0.7 * 1.15 : 1.15 - 0.15 * (k - 0.7) / 0.3); _p.set(c.x, c.y, c.z); _q.setFromAxisAngle(_up, c.yaw); }   // reaparece com um "pop"
           _M.compose(_p, _q, _s.set(sc, sc, sc)); body.setMatrixAt(i, _M); base.setMatrixAt(i, _M); };
         CS.forEach((c, i) => write(i, c));
-        body.castShadow = true; body.receiveShadow = true; base.receiveShadow = true; body.frustumCulled = base.frustumCulled = false;
+        body.castShadow = true; body.receiveShadow = true; base.receiveShadow = true; body.frustumCulled = base.frustumCulled = false; body.userData.noCull = base.userData.noCull = true;   // cones voam (sem culling)
         body.userData.outlineInstanced = true; base.userData.noOutline = true;
         group.add(body, base);
         // batida: o tracks.js já chama tr.obstacleHit(posição) para cada kart a cada quadro; aproveita essa chamada

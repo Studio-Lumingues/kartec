@@ -117,6 +117,8 @@ A sua jornada começa em frente à **oficina Kartec**. Daqui você vai para qual
 | 📰 **Patch notes** | Tudo o que mudou em cada atualização — o selo **Novo** avisa quando tem novidade |
 | 🎮 **Como jogar** | Um resumo rápido dos controles |
 
+> ⚡ **Leve no PC e no celular.** Na primeira vez o jogo testa a sua placa de vídeo e sugere a qualidade ideal (**Configurações › Gráficos**). Ele só desenha o que a câmera vê, usa modelos simplificados nos rivais distantes (diferença menor que um pixel) e tira as luzes apagadas da conta durante o dia. Se ainda travar, escolha um nível abaixo e ligue o contador de FPS para conferir.
+
 <br>
 
 ---

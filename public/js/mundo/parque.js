@@ -47,7 +47,9 @@
       const sph = bx.getBoundingSphere(new THREE.Sphere()); sph.radius += (g.boundingSphere.radius + g.boundingSphere.center.length()) * rs;
       if (sharedG.has(g)) { const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]); if (g.index) g2.setIndex(g.index); im.geometry = g = g2; }
       sharedG.add(g); g.boundingSphere = sph; };
-    const add = o => { if (o.isInstancedMesh) fitInstanced(o); return ctx.add(o); };
+    // malhas instanciadas paradas do parque (cerejeiras, bambus, casas, prédios, lanternas...) viram blocos de ~140 m com
+    // culling (GEO.chunkInstanced): só o que está na frente da câmera / na área da sombra é desenhado
+    const add = o => { if (o.isInstancedMesh) { if (o.userData.dynamic || !window.GEO || !GEO.chunkInstanced) fitInstanced(o); else o = GEO.chunkInstanced(o, 140); } return ctx.add(o); };
     const WP = tr.warp, roadY = i => tr.roadBase + hAt(i), wrapI = i => ((i % N) + N) % N;
     const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
     const M = {

@@ -794,7 +794,10 @@
       const tTxt = fmt(race.time); if (tTxt !== this._timeTxt) { this._timeTxt = tTxt; $('time').textContent = tTxt; }
       const run = race.time > 0.05 && !player.finished; if (run !== this._timeRun) { this._timeRun = run; $('time').classList.toggle('run', run); }   // ponteiros do relógio só giram com a corrida valendo
       // os dois canvas do HUD são redesenhados a 30 quadros/s (metade do custo, diferença invisível)
-      if ((this._f++ & 1) === 0) { drawSpeedo(player); Mini.draw(player, bot); }
+      // o velocímetro 2D antigo está escondido (style.css: #speedo display none; o 3D o substituiu): desenhá-lo a 30 quadros/s
+      // era custo à toa. Só desenha se ele estiver visível (conferido 1x por segundo). O 3D calcula a própria velocidade (main.js).
+      if ((this._spChk = (this._spChk || 0) - 1) <= 0) { this._spChk = 60; const c = $('speedo'); this._spOn = !!(c && getComputedStyle(c).display !== 'none'); }
+      if ((this._f++ & 1) === 0) { if (this._spOn) drawSpeedo(player); Mini.draw(player, bot); }
       SpeedLines.step(player);
       HudFx.step(player);
     },

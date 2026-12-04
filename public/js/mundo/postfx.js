@@ -266,11 +266,12 @@
             // máscara das caixas surpresa (camada SHARP_LAYER): só os objetos dessa camada, sem sombras, sem céu
             let hasSharp = 0;
             if (window.PostFX.sharpN > 0) {
-              const lm = camera.layers.mask, bg = scene.background, au = renderer.shadowMap.autoUpdate, ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
+              const lm = camera.layers.mask, bg = scene.background, au = renderer.shadowMap.autoUpdate, ca = renderer.getClearAlpha(), su = scene.autoUpdate; renderer.getClearColor(_cc);
               mSharp.uniforms.tDep.value = rtS.depthTexture; mSharp.uniforms.uRes.value.set(w, h);
               camera.layers.set(window.PostFX.SHARP_LAYER); scene.background = null; scene.overrideMaterial = mSharp; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0x000000, 1);
+              scene.autoUpdate = false;   // as matrizes já foram atualizadas na passada principal deste quadro (refazer custava percorrer a cena inteira de novo)
               try { renderer.setRenderTarget(rtM); renderer.clear(); renderer.render(scene, camera); hasSharp = 1; }
-              finally { camera.layers.mask = lm; scene.background = bg; scene.overrideMaterial = null; renderer.shadowMap.autoUpdate = au; renderer.setClearColor(_cc, ca); }
+              finally { camera.layers.mask = lm; scene.background = bg; scene.overrideMaterial = null; renderer.shadowMap.autoUpdate = au; renderer.setClearColor(_cc, ca); scene.autoUpdate = su; }
             }
             [mDPre, mDComp].forEach(m => { const u = m.uniforms; u.tSharp.value = rtM.texture; u.uHasSharp.value = hasSharp; u.tDep.value = rtS.depthTexture; u.uNear.value = camera.near; u.uFar.value = camera.far;
               u.uS.value = S; u.uR.value = LENS.FOCUS_RANGE; u.uK.value = K; u.uMaxPx.value = maxPx; });
