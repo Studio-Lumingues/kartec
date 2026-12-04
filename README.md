@@ -117,6 +117,8 @@ A sua jornada começa em frente à **oficina Kartec**. Daqui você vai para qual
 | 📰 **Patch notes** | Tudo o que mudou em cada atualização — o selo **Novo** avisa quando tem novidade |
 | 🎮 **Como jogar** | Um resumo rápido dos controles |
 
+> ⚡ **Leve no PC e no celular.** Na primeira vez o jogo testa a sua placa de vídeo e sugere a qualidade ideal (**Configurações › Gráficos**). Ele só desenha o que a câmera vê, usa modelos simplificados nos rivais distantes (diferença menor que um pixel) e tira as luzes apagadas da conta durante o dia. Se ainda travar, escolha um nível abaixo e ligue o contador de FPS para conferir.
+
 <br>
 
 ---
@@ -257,10 +259,11 @@ Antes de cada corrida você escolhe as regras:
 
 <br>
 
-- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). Ele **sobe pela parede** da curva grande e dá uma **volta inteira** no saca-rolha do **Túnel do Dragão**. A pista começa a girar numa reta e gira aos poucos, a câmera gira junto com você, e a inclinação da pista ajuda a fazer a curva: é só seguir o que aparece na tela.
-- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150° em que o kart sobe pela parede numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. O Túnel do Dragão também sobe até 20 m.
+- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). A pista **inclina aos poucos**: no primeiro hover vira uma **curva compensada** de 45° (a borda de fora sobe, estilo velódromo) e no **Túnel do Dragão** faz uma **onda** suave dentro dos anéis, inclinando para um lado e depois para o outro. O kart e a câmera seguem a pista sem puxão, e a inclinação ajuda a fazer a curva: é só seguir o que aparece na tela.
+- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150°, inclinada, numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. O Túnel do Dragão também sobe até 20 m.
 - 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. No Túnel do Dragão os anéis acendem quando você passa.
 - 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um dragão de jade serpenteia por cima do Túnel do Dragão (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
+- 🌕 **Noite de festival:** a corrida começa no pôr do sol e a noite dura mais. À noite o céu fica índigo e violeta, o horizonte ganha uma névoa âmbar de cidade iluminada, uma **lua cheia grande e alaranjada** aparece baixa no céu e a imagem fica mais colorida: lanternas, **letreiros de neon** dos prédios e fogos brilham mais, e cada estouro de fogos **ilumina a pista com a cor dele**. (Com os efeitos no modo simples, o brilho extra fica desligado.)
 - 🏆 **Pódio do festival:** terminando no Parque Sakura, a premiação é num palco de festival japonês com torii, cerejeiras, lanternas, um dragão por cima do palco e fogos.
 - 🏮 **Clima de festival:** cordões de lanternas atravessando a pista, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
 - 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu), **público** que pula quando os karts passam e **garças** voando.

@@ -104,7 +104,76 @@
     return { before: victims.length, after: meshes.length, meshes };
   }
   mergeByMaterial.sid = 0;
-  window.GEO = { rbox, smoothSeams, mergeByMaterial };
+
+  // ---------- culling das malhas instanciadas (árvores, casas, pedras...) ----------
+  // No three.js r128 a InstancedMesh nasce com frustumCulled = false, e a esfera envolvente que ele usaria é a da
+  // geometria de UMA instância (na origem). Resultado: todo o cenário instanciado do mapa era desenhado em todo quadro,
+  // inclusive o que fica atrás da câmera, e de novo na passada da sombra.
+  // instSphere: esfera (no espaço do objeto) que cobre todas as instâncias de verdade (+ folga opcional).
+  const _im = new THREE.Matrix4(), _ic = new THREE.Vector3(), _ibox = new THREE.Box3(), _icol = new THREE.Color();
+  // esfera de UMA instância, medida nos próprios vértices (a geometry.boundingSphere pode já ter sido trocada por uma
+  // esfera de bloco inteiro por outro código; usá-la contaria o bloco duas vezes). Guardada por atributo de posição.
+  const _gsCache = new WeakMap();
+  function geoSphere(g) {
+    const P = g.attributes.position; if (_gsCache.has(P)) return _gsCache.get(P);
+    let s = null;
+    if (P.array) { const t = new THREE.BufferGeometry(); t.setAttribute('position', P); t.computeBoundingSphere(); s = t.boundingSphere; }
+    else { if (!g.boundingSphere) g.computeBoundingSphere(); s = g.boundingSphere; }
+    if (s && !(s.radius >= 0 && isFinite(s.center.x + s.center.y + s.center.z))) s = null;
+    _gsCache.set(P, s); return s;
+  }
+  function instSphere(im, pad) {
+    const g = im.geometry, n = im.count; if (!n || !g || !g.attributes.position) return null;
+    const gs = geoSphere(g); if (!gs) return null;
+    const cs = new Float32Array(n * 4); _ibox.makeEmpty();
+    for (let k = 0; k < n; k++) { im.getMatrixAt(k, _im); _ic.copy(gs.center).applyMatrix4(_im);
+      cs[k * 4] = _ic.x; cs[k * 4 + 1] = _ic.y; cs[k * 4 + 2] = _ic.z; cs[k * 4 + 3] = gs.radius * _im.getMaxScaleOnAxis(); _ibox.expandByPoint(_ic); }
+    const C = _ibox.getCenter(new THREE.Vector3()); let R = 0;
+    for (let k = 0; k < n; k++) { const dx = cs[k * 4] - C.x, dy = cs[k * 4 + 1] - C.y, dz = cs[k * 4 + 2] - C.z; R = Math.max(R, Math.sqrt(dx * dx + dy * dy + dz * dz) + cs[k * 4 + 3]); }
+    return isFinite(R) ? new THREE.Sphere(C, R + (pad || 0)) : null;
+  }
+  // "casca": geometria nova que usa os MESMOS atributos (mesmos buffers na GPU), só para ter a própria esfera envolvente
+  function shellGeo(g) {
+    const s = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); if (g.index) s.setIndex(g.index);
+    g.groups.forEach(x => s.addGroup(x.start, x.count, x.materialIndex)); s.setDrawRange(g.drawRange.start, g.drawRange.count);
+    for (const k in g.morphAttributes) s.morphAttributes[k] = g.morphAttributes[k]; s.morphTargetsRelative = g.morphTargetsRelative; s.userData = g.userData; return s;
+  }
+  const isDynamic = o => { for (let p = o; p; p = p.parent) if (p.userData && (p.userData.dynamic || p.userData.noCull)) return true; return false; };
+  // liga o culling numa malha instanciada parada (esfera certa numa casca da geometria). Devolve true se ligou.
+  function fitInstanced(im, pad) {
+    if (!im || !im.isInstancedMesh || im.frustumCulled || isDynamic(im)) return false;
+    const sph = instSphere(im, pad); if (!sph) return false;
+    im.geometry = shellGeo(im.geometry); im.geometry.boundingSphere = sph; im.frustumCulled = true; return true;
+  }
+  // divide uma malha instanciada parada em blocos de "cell" metros (cada bloco com a própria esfera): o que está fora da
+  // câmera ou da área de sombra deixa de ser desenhado. Só para malhas que nenhum código altera depois de criadas.
+  // Devolve o que deve entrar na cena no lugar dela (um Group com os blocos, ou a própria malha se não valer a pena).
+  function chunkInstanced(im, cell) {
+    if (!im || !im.isInstancedMesh || isDynamic(im)) return im;
+    const g = im.geometry, n = im.count; cell = cell || 150;
+    let perInst = false; for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute) perInst = true;   // atributo por instância: não dá para separar
+    const cells = new Map();
+    if (!perInst) for (let k = 0; k < n; k++) { im.getMatrixAt(k, _im); _ic.setFromMatrixPosition(_im);
+      const key = Math.floor(_ic.x / cell) + ',' + Math.floor(_ic.z / cell); let L = cells.get(key); if (!L) cells.set(key, L = []); L.push(k); }
+    if (cells.size < 2) { fitInstanced(im); return im; }
+    const grp = new THREE.Group(); grp.name = im.name; grp.position.copy(im.position); grp.quaternion.copy(im.quaternion); grp.scale.copy(im.scale);
+    grp.visible = im.visible; grp.renderOrder = im.renderOrder; grp.userData = Object.assign({}, im.userData);
+    cells.forEach(L => {
+      const c = new THREE.InstancedMesh(shellGeo(g), im.material, L.length);
+      L.forEach((k, j) => { im.getMatrixAt(k, _im); c.setMatrixAt(j, _im); if (im.instanceColor) c.setColorAt(j, _icol.fromArray(im.instanceColor.array, k * 3)); });
+      c.instanceMatrix.needsUpdate = true; if (c.instanceColor) c.instanceColor.needsUpdate = true;
+      c.castShadow = im.castShadow; c.receiveShadow = im.receiveShadow; c.renderOrder = im.renderOrder; c.layers.mask = im.layers.mask;
+      c.customDepthMaterial = im.customDepthMaterial; c.customDistanceMaterial = im.customDistanceMaterial; c.userData = Object.assign({}, im.userData);
+      c.onBeforeRender = im.onBeforeRender; c.onAfterRender = im.onAfterRender;
+      c.geometry.boundingSphere = instSphere(c); c.frustumCulled = !!c.geometry.boundingSphere; grp.add(c); });
+    return grp;
+  }
+  // passada geral (depois de montar a pista): toda malha instanciada parada dentro de root ganha culling com a esfera certa.
+  // As que se mexem (userData.dynamic / noCull, nela ou num pai) ficam como estão.
+  function cullInstanced(root, pad) {
+    let n = 0; root.traverse(o => { if (o.isInstancedMesh && fitInstanced(o, pad)) n++; }); return n;
+  }
+  window.GEO = { rbox, smoothSeams, mergeByMaterial, instSphere, fitInstanced, chunkInstanced, cullInstanced };
 
   // ---------- partículas — renderizador em LOTE (estilo Mario Kart 8 Deluxe) ----------
   // Antes: cada partícula era um THREE.Sprite (uma chamada de desenho POR partícula, ~700 no pior caso).
@@ -888,7 +957,7 @@
     // fumaça nos pneus, poeira na grama/areia e rastro do boost
     tireFx(dt) {
       this.smokeCD -= dt; this.trailCD -= dt;
-      if (this.m.lamps && this.m.lamps.pool) this.m.lamps.pool.visible = !this.air;   // no pulo a mancha de luz não fica flutuando
+      if (this.m.lamps && this.m.lamps.pool) this.m.lamps.pool.visible = !this.air && !!this.m.lamps.pool.userData.lit;   // no pulo a mancha de luz não fica flutuando (e de dia ela nem é desenhada)
       const sp = Math.abs(this.speed), dark = 1 - 0.6 * (window.Env ? Env.nightF : 0), g = this.m.group;
       const shade = h => { const c = new THREE.Color(h); c.multiplyScalar(dark); return c.getHex(); };
       let mode = null;
@@ -957,9 +1026,12 @@
 
     // faróis acendem à noite
     setNight(nf) {
-      if (Math.abs(nf - (this._nf === undefined ? -1 : this._nf)) < 0.01) return; this._nf = nf;
+      // abaixo de 1% = apagado de verdade: sem isso o farol podia ficar preso num resto (ex.: 0,002) o dia inteiro, já que
+      // só muda quando a diferença passa de 0,01, e o main.js (spotGate) manteria todos os holofotes na conta de luz
+      if (!(nf >= 0.01)) nf = 0;
+      if (nf === this._nf || (nf > 0 && this._nf > 0 && Math.abs(nf - this._nf) < 0.01)) return; this._nf = nf;
       this.m.setNight(nf);
-      if (this.m.headL) this.m.headL.intensity = (Game.physLights ? 300 : 3.8) * nf; this.m.headGlows.forEach(g => g.material.opacity = 0.6 * nf);
+      if (this.m.headL) this.m.headL.intensity = (Game.physLights ? 300 : 3.8) * nf; this.m.headGlows.forEach(g => { g.material.opacity = 0.6 * nf; g.visible = nf > 0.001; });
       if (this.m.setLamps) this.m.setLamps(nf);   // risco de lens flare, feixe e mancha de luz no asfalto
       this.m.headLens.forEach(l => l.material.color.setRGB(0.85 + 0.15 * nf, 0.82 + 0.18 * nf, 0.69 + 0.31 * nf));
     }

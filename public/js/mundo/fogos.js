@@ -46,8 +46,13 @@
     // direção aleatória na esfera
     const rndDir = v => { const u = Math.random() * 2 - 1, a = Math.random() * TAU, s = Math.sqrt(1 - u * u); return v.set(Math.cos(a) * s, u, Math.sin(a) * s); };
 
+    // clarão colorido: cada estouro perto da câmera soma um pouco da sua cor aqui (F.flash.col * F.flash.k); quem usa
+    // (Env, pódio) pinta a luz ambiente com isso -> a cena pisca na cor dos fogos sem criar luzes novas
+    const flash = { col: new THREE.Color(0, 0, 0), k: 0 }, _fc = new THREE.Color();
     function burst(x, y, z, type, colors, scale) {
       const cs = colors || PAL.mix, S = scale || 1, Q = opt.max < 1200 ? 0.5 : 1;
+      { const cam = opt.cam || (window.Fx && Fx.cam), d = cam ? Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) : 300, w = Math.max(0, 1 - d / (opt.flashR || 650)) * Math.min(1.4, S);
+        if (w > 0) { _fc.set(type === 'willow' || type === 'kamuro' ? 0xffb050 : type === 'crackle' ? 0xffffff : cs[0]); flash.col.lerp(_fc, Math.min(1, w / (flash.k + w + 1e-3))); flash.k = Math.min(1.2, flash.k + 0.45 * w); } }
       const star = (vx, vy, vz, colr, l, k, dr, g) => spawn(x, y, z, vx * S, vy * S, vz * S, colr, l, k, dr, g);
       // brilho do estouro (uma fagulha grande e curta no centro)
       spawn(x, y, z, 0, 0, 0, 0xfff4e0, 0.18, 5, 0, 0);
@@ -87,11 +92,11 @@
     }
 
     const F = {
-      points: pts, PAL, burst, shell,
+      points: pts, PAL, burst, shell, flash,
       get alive() { return alive; },
       clear() { for (let i = 0; i < M; i++) { life[i] = 0; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; pos[i * 3 + 1] = -9999; } fuse.length = 0; geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; },
       step(dt, camPos) {
-        dt = Math.min(dt, 0.05);
+        dt = Math.min(dt, 0.05); flash.k *= Math.exp(-3.2 * dt);
         // rojões: estoura quando para de subir
         for (let k = fuse.length - 1; k >= 0; k--) { const f = fuse[k], i = f.i;
           if (life[i] <= 0 || kind[i] !== 4) { fuse.splice(k, 1); continue; }

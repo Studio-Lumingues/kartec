@@ -272,6 +272,10 @@
   const DN = SkyKit.DN, dnMix = SkyKit.dnMix;   // paleta do céu (js/mundo/sky.js): igual no jogo e no lobby
   const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _c4 = new THREE.Color(), TUN_LIGHT = new THREE.Color(0xffe6bf);
   // tons quentes (pistas com def.warm): misturados por cima da paleta do dia, então a noite continua noite
+  // noite de FESTIVAL (def.festa, 0..1): céu índigo-violeta, horizonte/névoa âmbar (cidade iluminada), lua grande e quente,
+  // luz ambiente violeta/âmbar e um "grade" de cor no postfx (mais bloom, mais saturação, luz âmbar e sombra violeta)
+  const FESTA = { top: new THREE.Color(0x150a38), mid: new THREE.Color(0x4a1a5e), hor: new THREE.Color(0x9a4436), hS: new THREE.Color(0x7a4cb0), hG: new THREE.Color(0x4a2030),
+    moonL: new THREE.Color(0xffb27a), moon: new THREE.Color(0xffeccc), moonG: new THREE.Color(0xff8a4a), halo: new THREE.Color(0xff9a5a) }, _moonD = new THREE.Vector3();
   const WARM = { top: new THREE.Color(0x8fb4e0), mid: new THREE.Color(0xf3c9a4), hor: new THREE.Color(0xf6d2ae), sun: new THREE.Color(0xffc68a), hS: new THREE.Color(0xffe0c0), hG: new THREE.Color(0x8a6a48) };
 
   const _sL = new THREE.Vector3(), _sF = new THREE.Vector3(), _sC = new THREE.Vector3(), _sR = new THREE.Vector3(), _sU = new THREE.Vector3();
@@ -320,12 +324,14 @@
     paintSky() { const U = this.skyU; U.uTop.value.copy(_c1); U.uMid.value.copy(_c2); U.uHor.value.copy(_c3); },   // céu em shader: só atualiza as cores
     step(dt, focus, track, karts) {
       const a0 = this.dayT * 6.2832, e0 = -Math.cos(a0);
-      this.dayT = (this.dayT + dt / 240 * (e0 < -0.15 ? 2 : 1)) % 1;            // 4 min por dia; a noite passa 2x mais rápido
+      this.dayT = (this.dayT + dt / 240 * (e0 < -0.15 ? (this.def && this.def.festa ? 0.35 : 2) : 1)) % 1;   // 4 min por dia; a noite passa 2x mais rápido (no festival ela dura bem mais)
       const a = this.dayT * 6.2832; this.SUNDIR.set(Math.sin(a) * 0.85, -Math.cos(a), 0.45).normalize();
       const e = this.SUNDIR.y; this.nightF = sm((0.08 - e) / 0.28);
       dnMix(DN.top, e, _c1); dnMix(DN.mid, e, _c2); dnMix(DN.hor, e, _c3);
       // pista com tom próprio (def.warm, 0..1): céu e névoa puxam um pouco para pêssego/dourado (sem exagero)
       const WM = ((this.def && this.def.warm) || 0) * (1 - 0.85 * this.nightF); if (WM) { _c1.lerp(WARM.top, WM * 0.35); _c2.lerp(WARM.mid, WM * 0.5); _c3.lerp(WARM.hor, WM * 0.55); }
+      const FE = (this.def && this.def.festa) || 0, FN = FE * this.nightF; this.festaN = FN;
+      if (FN) { _c1.lerp(FESTA.top, FN * 0.85); _c2.lerp(FESTA.mid, FN * 0.8); _c3.lerp(FESTA.hor, FN * 0.75); }
       this.paintSky();
       this.scene.fog.color.copy(_c3); this.scene.background.copy(_c3);
       const sunI = 0.95 * sm((e + 0.02) / 0.32), moonI = 0.32 * sm((-e - 0.02) / 0.25), sun = this.sun;
@@ -339,7 +345,7 @@
         c.copy(_sR).multiplyScalar(a).addScaledVector(_sU, b).addScaledVector(Ld, z);
         sun.target.position.copy(c); sun.position.copy(c).addScaledVector(Ld, this.soff || 220); }
       if (sunI >= moonI) { sun.intensity = sunI; dnMix(DN.sun, e, sun.color); if (WM) sun.color.lerp(WARM.sun, WM * 0.4); }
-      else { sun.intensity = moonI; sun.color.set(0x9db4ff); }
+      else { sun.intensity = moonI * (1 + 0.1 * FN); sun.color.set(0x9db4ff); if (FN) sun.color.lerp(FESTA.moonL, FN * 0.8); }
       // dentro do túnel a luz do céu cai (suave nas bocas) e os faróis acendem
       const P0 = window.Game && Game.player, shade = track && track.shadeAt && P0 ? track.shadeAt(focus, P0.idx) : 0; this.shade = shade;
       sun.intensity *= 1 - 0.6 * shade;
@@ -349,6 +355,10 @@
       // Com a luz fraca a sombra já some sozinha (ela só escurece a parte que essa luz ilumina).
       this.hemi.intensity = (0.32 + 0.48 * sm((e + 0.15) / 0.45)) * (1 - 0.45 * shade); dnMix(DN.hS, e, this.hemi.color); dnMix(DN.hG, e, this.hemi.groundColor);
       if (WM) { this.hemi.color.lerp(WARM.hS, WM * 0.35); this.hemi.groundColor.lerp(WARM.hG, WM * 0.3); }
+      if (FN) { this.hemi.color.lerp(FESTA.hS, FN * 0.7); this.hemi.groundColor.lerp(FESTA.hG, FN * 0.65); this.hemi.intensity *= 1 - 0.3 * FN; }
+      // fogos perto da câmera pintam a luz ambiente com a cor do estouro (sem luz nova = sem recompilar shader)
+      { const FL = track && track.festa && track.festa.fogos && track.festa.fogos.flash; this.fwFlash = 0;
+        if (FL && FL.k > 0.01) { const k = Math.min(1, FL.k) * (0.35 + 0.65 * this.nightF); this.fwFlash = k; this.hemi.color.lerp(FL.col, Math.min(0.55, k * 0.6)); this.hemi.intensity += 0.45 * k; } }
       // dentro do túnel: as luminárias do teto viram uma luz ambiente quente e moderada (nem breu à noite, nem clarão de dia)
       if (shade > 0.01) { this.hemi.intensity = Math.max(this.hemi.intensity, 0.55 * shade); this.hemi.color.lerp(TUN_LIGHT, 0.7 * shade); }
       dnMix(DN.tint, e, _c4); this.mountains.material.color.copy(_c4); dnMix(DN.cloud, e, this.cloudM.color);
@@ -360,15 +370,27 @@
       // dispersão do sol (céu + névoa do postfx) e raios de sol: some à noite e dentro do túnel
       { const k = sv * (1 - this.nightF * 0.85) * (1 - (this.shade || 0)); this.skyU.uSun.value.copy(this.SUNDIR); this.skyU.uSunCol.value.copy(this.sunGlow.material.color).multiplyScalar(k);
         if (postFX) { const S = postFX.sky; S.dir.copy(this.SUNDIR); S.col.copy(this.skyU.uSunCol.value); S.fogN = this.scene.fog.near; S.fogF = this.scene.fog.far; } }
-      this.moon.position.copy(cp).addScaledVector(this.SUNDIR, -1250 * this.skyK); this.moonGlow.position.copy(this.moon.position);
-      const mv = sm((-e + 0.12) / 0.2); this.moon.material.opacity = mv; this.moonGlow.material.opacity = 0.35 * mv;
+      // festival: lua baixa (sempre ~20° acima do horizonte, atravessando o céu durante a noite), grande e alaranjada
+      if (this._moonS == null) { this._moonS = this.moon.scale.x; this._moonGS = this.moonGlow.scale.x; }
+      if (FE) _moonD.set(-this.SUNDIR.x, 0.36, -this.SUNDIR.z).normalize(); else _moonD.copy(this.SUNDIR).negate();
+      this.moon.position.copy(cp).addScaledVector(_moonD, 1250 * this.skyK); this.moonGlow.position.copy(this.moon.position);
+      this.moon.scale.setScalar(this._moonS * (1 + 1.4 * FE)); this.moonGlow.scale.setScalar(this._moonGS * (1 + 1.1 * FE));
+      this.moon.material.color.set(0xffffff).lerp(FESTA.moon, FE); this.moonGlow.material.color.set(0x9db4ff).lerp(FESTA.moonG, FE);
+      const mv = sm((-e + 0.12) / 0.2); this.moon.material.opacity = mv; this.moonGlow.material.opacity = (0.35 + 0.3 * FE) * mv;
+      // halo âmbar em volta da lua no céu e na névoa (a dispersão do sol "vira" a da lua quando o sol já se pôs)
+      if (FE && e < -0.12) { const k = FE * sm((-e - 0.12) / 0.15); this.skyU.uSun.value.copy(_moonD); this.skyU.uSunCol.value.copy(FESTA.halo).multiplyScalar(0.9 * k);
+        if (postFX) { postFX.sky.dir.copy(_moonD); postFX.sky.col.copy(FESTA.halo).multiplyScalar(0.55 * k); } }
+      // grade de cor do postfx (0 fora das pistas de festival e de dia)
+      if (postFX && postFX.grade) { const GR = postFX.grade, fl = this.fwFlash || 0;
+        GR.bloom = 1.6 * FN + 0.8 * fl * FE; GR.thr = 0.3 * FN; GR.sat = 0.2 * FN; GR.con = 0.05 * FN;
+        GR.hi.set(0.05, 0.018, -0.03).multiplyScalar(FN); GR.lo.set(0.03, -0.012, 0.05).multiplyScalar(FN); }
       { const U = this.cloudU; this.cloudOff.x += dt * 18; this.cloudOff.y += dt * 7; this.cloudT += dt; U.uT.value = this.cloudT;   // vento + nuvens se transformando
         this.cloudLayer.position.set(cp.x, cp.y + 300, cp.z); U.uR.value = Math.min(2200, Math.sqrt(Math.max(1e4, camera.far * camera.far * 0.9 - 540 * 540))); U.uCam.value.copy(cp); U.uSun.value.copy(this.SUNDIR);
         U.uLit.value.copy(this.cloudM.color); U.uShade.value.copy(this.cloudM.color).multiplyScalar(0.74).lerp(this.hemi.color, 0.25);
         U.uSunCol.value.copy(this.sunGlow.material.color).multiplyScalar(sv); U.uFog.value.copy(this.scene.fog.color); }
       // luzes da pista e janelas acendem à noite
       if (track) {
-        track.lamps.forEach(h => { const k = h.userData.lampScale || 1, o = h.userData.lampOpacity || 1; h.material.opacity = (0.3 + 0.7 * this.nightF) * o; h.scale.setScalar(k * (9 + 10 * this.nightF)); });   // halos do túnel usam escala reduzida
+        { const FB = 1 + 0.4 * FN; track.lamps.forEach(h => { const k = h.userData.lampScale || 1, o = h.userData.lampOpacity || 1; h.material.opacity = Math.min(1, (0.3 + 0.7 * this.nightF) * o * FB); h.scale.setScalar(k * (9 + 10 * this.nightF) * FB); }); }   // halos do túnel usam escala reduzida
         track.nightMats.forEach(n => n.m.emissiveIntensity = (n.min || 0) + (n.max - (n.min || 0)) * this.nightF);
       }
       (karts || []).forEach(k => k.setNight(Math.max(this.nightF, track && track.shadeAt ? track.shadeAt(k.pos, k.idx) : 0)));
@@ -463,6 +485,9 @@
       // preenchimento do mundo até o horizonte (instanciado, em blocos com culling por câmera e por distância)
       const dens = window.Settings ? Settings.sceneryDensity() * (this.lite && Settings.autoPerf() ? 0.6 : 1) : (this.lite ? CFG.FILL.LITE_DENSITY : CFG.FILL.DENSITY);
       this.fill = Toon.during(() => Scenery.build(this.track, def, root, { density: dens }));
+      // culling de verdade nas malhas instanciadas paradas (no r128 elas nasciam com frustumCulled = false e eram
+      // desenhadas inteiras em todo quadro, até atrás da câmera e na sombra): kart.js > GEO.cullInstanced
+      if (GEO.cullInstanced) this.instCulled = GEO.cullInstanced(root, 1);
       Fx.init(scene);
       if (window.PBatch) PBatch.warp = this.track.warp || null;          // partículas desenhadas já giradas nos trechos de parede/saca-rolha
       if (window.Items) Items.build(scene, this.track, def, { enabled: true });   // caixas de item (solo e online; no online os eventos vão pela rede)
@@ -506,7 +531,10 @@
       if (this.lite) this.setLite(true);
       if (window.Items && Items.warm) try { Items.warm(this.karts); } catch (e) { console.warn('[itens] aquecer', e); }   // modelos dos itens entram na pré-compilação
       this.buildKartLamps(scene);   // luzes de verdade dos faróis dos rivais (antes da pré-compilação: o nº de luzes não muda depois)
+      // níveis de detalhe dos rivais (models/lod.js): calculados agora, atrás da cortina; a troca é feita no kartCull
+      if (window.KartLOD) try { const r = KartLOD.prepare(this.karts.map(k => k.m)); if (r) console.info('[lod] ' + r.parts + ' peças em ' + r.ms.toFixed(0) + ' ms; triângulos por nível: ' + [r.tri0, r.tri1, r.tri2].map(x => (x / 1000).toFixed(0) + ' mil').join(' / ')); } catch (e) { console.warn('[lod]', e); }
       this.precompile(scene);
+      if (window.Items && Items.parkWarm) Items.parkWarm();   // fantasmas do giro já compilados: saem de dentro dos karts
       // vitrine e pódio não aparecem durante a corrida: saem da GPU (voltam sozinhos quando forem desenhados de novo)
       try { const n = hibernate(window.Showroom && Showroom.scene, scene) + hibernate(window.Podium && Podium.scene, scene);
         console.info('[memória] pista montada: ' + (st.cpuFreedMB || 0).toFixed(1) + ' MB de vértices só na GPU; ' + n + ' recursos da vitrine/pódio liberados da GPU'); } catch (e) { console.warn('[memória] hibernar', e); }
@@ -517,8 +545,25 @@
       try {
         const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
         renderer.compile(scene, camera);
+        // 2ª versão dos shaders: sem os holofotes (veja spotGate). Os dois conjuntos ficam prontos, então trocar de um
+        // para o outro no meio da corrida (anoitecer, túnel) não compila nada
+        const sp = this.spots = []; scene.traverse(o => { if (o.isSpotLight && !o.castShadow) sp.push(o); });
+        if (sp.length) { sp.forEach(L => { L.visible = false; }); renderer.compile(scene, camera); sp.forEach(L => { L.visible = true; }); }
         hidden.forEach(o => { o.visible = false; });
+        this._spotOn = true; this._spotT = performance.now();
       } catch (e) { console.warn('[pré-compilação]', e); }
+    },
+    // HOLOFOTES SÓ QUANDO ACESOS. Faróis dos rivais, o seu farol e os postes (até 10 SpotLights no Circuito Clássico)
+    // entram na conta de luz de TODO pixel e vértice iluminado da cena, mesmo com intensidade 0. De dia (e fora dos túneis)
+    // estão todos apagados: aí eles saem da cena de luz (visible = false) e os shaders sem holofote (pré-compilados) assumem.
+    // Acendem no mesmo quadro em que alguma intensidade passa de 0 (a luz nasce do zero, sem salto); apagam 2 s depois
+    // de tudo zerar. Visual idêntico, só sem a conta inútil.
+    spotGate() {
+      const sp = this.spots; if (!sp || !sp.length) return;
+      let any = false; for (let i = 0; i < sp.length; i++) if (sp[i].intensity > 1e-4 && sp[i].parent) { any = true; break; }
+      const now = performance.now(); if (any) this._spotT = now;
+      const on = any || now - (this._spotT || 0) < 2000;
+      if (on !== this._spotOn) { this._spotOn = on; for (let i = 0; i < sp.length; i++) sp[i].visible = on; }
     },
     dispose() {
       if (!this.scene) return;
@@ -536,7 +581,7 @@
       this.scene.traverse(o => { if (o.geometry) o.geometry.dispose();
         eachMat(o, m => { matTextures(m, t => { if (!keep.has(t) && !done.has(t) && reuploadable(t)) { done.add(t); t.dispose(); } }); m.dispose(); }); });
       if (this.hideFinishBoard) this.hideFinishBoard();
-      this.scene = null; this.track = null; this.player = this.bot = null; this.karts = []; this.rivals = []; this.ais = [];
+      this.scene = null; this.track = null; this.player = this.bot = null; this.karts = []; this.rivals = []; this.ais = []; this.spots = null;
     },
     // n cores bem diferentes da cor do jogador (as mais contrastantes primeiro)
     rivalColors(hex, n) {
@@ -869,9 +914,11 @@
     handOff(k) {
       if (!k || !k.m || k._handedOff) return null; const m = k.m; k._handedOff = true;
       if (m.group.parent) m.group.parent.remove(m.group); m.group.visible = true;
+      if (window.KartLOD) KartLOD.set(m, 0);   // o pódio mostra o modelo completo
       m.group.position.set(0, 0, 0); m.group.rotation.set(0, 0, 0); m.pivot.position.set(0, 0, 0); m.pivot.rotation.set(0, 0, 0);
       m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.body.scale.set(1, 1, 1);
       m.flames.forEach(f => f.visible = false); m.headGlows.forEach(g => g.material.opacity = 0); m.setNight(0); if (m.setLamps) m.setLamps(0);
+      m.group.traverse(o => { if (o.userData.cs0) o.castShadow = true; }); m._cast = null;   // pódio: todas as peças com sombra de novo
       if (m.headL) { m.headL.intensity = 0; if (m.headL.parent) m.headL.parent.remove(m.headL); if (m.headL.target && m.headL.target.parent) m.headL.target.parent.remove(m.headL.target); m.headL = null; }
       if (k._outl) k._outl.forEach(o => o.visible = !this.lite);
       return m;
@@ -1211,13 +1258,39 @@
     kartCull() {
       const F = this._frus || (this._frus = new THREE.Frustum()), M = this._pm || (this._pm = new THREE.Matrix4()), S = this._sph || (this._sph = new THREE.Sphere(new THREE.Vector3(), 9));
       camera.updateMatrixWorld(); M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); F.setFromProjectionMatrix(M);
-      const cp = camera.position, all = this.state === 'round';
+      const cp = camera.position, all = this.state === 'round', LOD = window.KartLOD, geoLod = LOD && !all && this.state !== 'showcase', th = Math.tan(camera.fov * Math.PI / 360);
       for (const k of this.karts) { if (!k || !k.m || k.gone) continue;
-        if (k === this.player) { k.m.lod = 0; continue; }
+        if (k === this.player) { k.m.lod = 0; if (LOD) LOD.set(k.m, 0); this.kartShadows(k, 0); continue; }
         const d2 = k.pos.distanceToSquared(cp); S.center.copy(k.pos);
         const show = !k.boomHidden && (all || d2 < 900 || F.intersectsSphere(S));   // boomHidden: kart explodido pelo foguete (items.js)
         if (k.m.group.visible !== show) k.m.group.visible = show;
+        // LOD da geometria pelo tamanho na tela (raio do kart / meia altura da tela), com folga para não ficar trocando:
+        // nível 1 abaixo de ~0,24 (~20 m com a lente da corrida), nível 2 abaixo de ~0,085 (~60 m)
+        if (show && LOD) { let L = 0; if (geoLod) { const fr = 2.5 / (Math.sqrt(d2) * th + 1e-3), cur = k.m._lodL || 0;
+            L = fr < (cur >= 2 ? 0.095 : 0.085) ? 2 : fr < (cur >= 1 ? 0.27 : 0.24) ? 1 : 0; } LOD.set(k.m, L); }
+        if (show) this.kartShadows(k, d2);
         k.m.lod = !show ? 3 : all || this.state === 'showcase' ? 0 : d2 > 8100 ? 2 : d2 > 2025 ? 1 : 0; }   // showcase: piloto animado todo quadro
+    },
+    // SOMBRA DOS KARTS por tamanho na tela. Os karts não têm frustum culling, então antes TODO kart visível entrava na
+    // passada da sombra (~30 peças e ~130 mil triângulos cada), mesmo a 200 m, longe da área que a sombra cobre.
+    // Agora: kart pequeno na tela (longe) não projeta sombra (com folga entre ligar e desligar, para não piscar), e peças
+    // minúsculas (parafusos, frisos: raio < 0,2 m) nunca projetam (o mapa de sombra nem tem resolução para elas).
+    // A lista de peças é refeita a cada 3 s (o piloto pode carregar depois do kart). handOff devolve tudo para o pódio.
+    kartShadows(k, d2) {
+      const m = k.m; if (!m || !m.group) return; const now = performance.now();
+      if (!m._cast || now - m._castT > 3000) { m._castT = now; const list = [], heavy = [], s = this._ksV || (this._ksV = new THREE.Vector3());
+        m.group.traverse(o => { if (!o.isMesh || !(o.castShadow || o.userData.cs0)) return; for (let p = o; p && p !== m.group; p = p.parent) if (/spinGhost/.test(p.name)) return;
+          o.userData.cs0 = true; if (o.userData.csSmall) return;
+          const g = (k.m._lodParts && (k.m._lodParts.find(p => p.o === o) || {}).g0) || o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(s);
+          if (!o.isSkinnedMesh && g.boundingSphere.radius * Math.max(s.x, s.y, s.z) < 0.2) { o.userData.csSmall = true; o.castShadow = false; return; }
+          const t = g.index ? g.index.count / 3 : g.attributes.position.count / 3; (t > 20000 ? heavy : list).push(o); });
+        m._cast = list; m._castH = heavy; m._castOn = m._castHOn = null; }
+      let on = true, onH = true;
+      if (k !== this.player) { const frac = 2.5 / (Math.sqrt(d2) * Math.tan(camera.fov * Math.PI / 360) + 1e-3);   // raio do kart / meia altura da tela
+        on = m._castOn === false ? frac > 0.065 : frac > 0.055;
+        onH = m._castHOn === false ? frac > 0.14 : frac > 0.12; }   // peças muito pesadas (o piloto, ~55 mil triângulos): só de perto (~35 m)
+      if (on !== m._castOn) { m._castOn = on; for (const o of m._cast) o.castShadow = on; }
+      onH = onH && on; if (onH !== m._castHOn) { m._castHOn = onH; for (const o of m._castH) o.castShadow = onH; }
     },
     // culling por distância dos blocos da pista: o que passa do fim da névoa fica invisível (4x por segundo).
     // O frustum culling do Three.js já cuida do que está fora do campo de visão.
@@ -1242,7 +1315,7 @@
       else if (this.scene) {
         // pista que gira (parede / saca-rolha): karts, itens e câmera vão para o lugar "de verdade" só durante o desenho
         const WP = this.track && this.track.warp; if (WP) WP.pre(this, camera);
-        this.cullTrack(); this.kartCull();
+        this.cullTrack(); this.kartCull(); this.spotGate();
         if (postFX && this.player) { camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, p = this.state === 'showcase' && this.sc ? this.sc.focus : this.player.pos;   // foco do desfoque: seu kart (no showcase: o ponto que a câmera mira)
           postFX.focus = Math.max(4, -((p.x - e[12]) * e[8] + (p.y - e[13]) * e[9] + (p.z - e[14]) * e[10])); }
         if (postFX && postFX.ok && (!this.lite || this.state === 'showcase') && !(window.Settings && Settings.postfxMode() === 'off')) postFX.render(this.scene, camera); else renderer.render(this.scene, camera); this.drawSpeedo(); this.rivalTag();
@@ -1350,7 +1423,9 @@
       }
       const v = this._headV || (this._headV = new THREE.Vector3());
       v.copy(hl); P.m.group.localToWorld(v); camera.updateMatrixWorld(); v.project(camera);
-      const x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight, w = el.offsetWidth, h = el.offsetHeight;
+      // tamanho da caixa medido a cada ~0,5 s (offsetWidth em todo quadro forçava o navegador a refazer o layout da página)
+      if (!this._bbWH || (this._bbWHn = (this._bbWHn || 0) + 1) % 30 === 0) this._bbWH = [el.offsetWidth, el.offsetHeight];
+      const x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight, w = this._bbWH[0], h = this._bbWH[1];
       // a barra fica do lado do drift (esquerda/direita da cabeça) e desliza suave quando o lado muda
       const dtb = Math.min(0.1, this.rawDt || 1 / 60), B = this.boost, tgt = B && B.dir < 0 ? -1 : 1;
       const hold = !!(B && B.holding);

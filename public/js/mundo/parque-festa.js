@@ -5,7 +5,7 @@
 //    o arco, dá um empurrão de turbo (para todos, bots também) e, se foi você, solta um fogo de artifício em cima do portal.
 //    Os anéis do Túnel do Dragão acendem em sequência quando você passa.
 //  * DRAGÕES VOADORES (dragao.js): dois dragões de festival dão voltas por cima da curva de 150° (um persegue a pérola)
-//    e um terceiro serpenteia por cima dos anéis do túnel do saca-rolha. À noite acendem como lanternas.
+//    e um terceiro serpenteia por cima dos anéis do Túnel do Dragão. À noite acendem como lanternas.
 //  * BALÕES-LANTERNA gigantes flutuando dos dois lados das pistas de hover (girados junto com a pista: quem anda na parede
 //    os vê "em pé" ao lado) e LANTERNAS DO CÉU subindo devagar do parque.
 //  * FOGOS DE ARTIFÍCIO (fogos.js): de vez em quando (mais à noite), em cada volta sua, na última volta e uma chuva final
@@ -22,7 +22,7 @@
     const night = () => (window.Env && Env.nightF) || 0;
     const sfx = (fn, ...a) => { try { const X = window.UI && UI.Sfx; if (X && X[fn]) X[fn](...a); } catch (e) { } };
     const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
-    const wall = WP.zones.find(z => z.kind === 'wall'), roll = WP.zones.find(z => z.kind === 'roll');
+    const wall = WP.zones.find(z => z.kind === 'wall' || z.kind === 'bank'), roll = WP.zones.find(z => z.tunnel);
     const _q = new THREE.Quaternion(), _p = V3(0, 0, 0), _a = V3(0, 0, 0), _o = new THREE.Object3D();
     const glows = [];   // materiais com brilho noturno próprio
 
@@ -83,11 +83,11 @@
     // anéis do túnel: um aro de luz em cada anel (acende quando você passa)
     const tunnel = [];
     if (roll) {
-      const RR = Math.hypot(roll.R, W + CB) + 2.2, nR = Math.max(4, Math.round((roll.b - roll.a + 16) / 11)), stR = (roll.b - roll.a + 16) / (nR - 1);
+      const RR = roll.tunR, nR = Math.max(4, Math.round((roll.b - roll.a + 16) / 11)), stR = (roll.b - roll.a + 16) / (nR - 1);
       const geo = new THREE.TorusGeometry(RR - 1.3, 0.3, 6, LO ? 40 : 64);
       for (let n = 0; n < nR; n++) { const i = Math.round(roll.a - 8 + n * stR), k = wrapI(i);
         const m = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }); m.userData.unique = true;
-        const r = new THREE.Mesh(geo, m); r.position.set(S[k].x, roadY(k) + roll.R, S[k].z); r.rotation.y = Math.atan2(T[k].x, T[k].z); r.userData.dynamic = true; add(r);
+        const r = new THREE.Mesh(geo, m); r.position.set(S[k].x, roadY(k) + roll.tunY, S[k].z); r.rotation.y = Math.atan2(T[k].x, T[k].z); r.userData.dynamic = true; add(r);
         tunnel.push({ i: k, m, flash: 0 }); }
     }
 
@@ -109,12 +109,12 @@
       }
       // dragão de jade serpenteando por cima dos anéis do túnel
       if (roll) {
-        const RR = Math.hypot(roll.R, W + CB) + 2.2, span = roll.b - roll.a + 20, d = Dragao.create({ segs: LO ? 40 : 64, len: span * 3.9, r: 3.6, top: 0x1f9a6a, belly: 0xf6e3a0, fin: 0xffc21a, mane: 0xd8261c });
+        const RR = roll.tunR, span = roll.b - roll.a + 20, d = Dragao.create({ segs: LO ? 40 : 64, len: span * 3.9, r: 3.6, top: 0x1f9a6a, belly: 0xf6e3a0, fin: 0xffc21a, mane: 0xd8261c });
         add(d.group); glows.push(d);
         const ax = V3(0, 0, 0), pv = V3(0, 0, 0);
         d.path = (s, t, out, up) => { const u = roll.b + 10 - s * span, i0 = Math.floor(u), f = u - i0, a = wrapI(i0), b = wrapI(i0 + 1);
           ax.set(T[a].x + (T[b].x - T[a].x) * f, 0, T[a].z + (T[b].z - T[a].z) * f).normalize();
-          pv.set(S[a].x + (S[b].x - S[a].x) * f, roadY(a) + (roadY(b) - roadY(a)) * f + roll.R, S[a].z + (S[b].z - S[a].z) * f);
+          pv.set(S[a].x + (S[b].x - S[a].x) * f, roadY(a) + (roadY(b) - roadY(a)) * f + roll.tunY, S[a].z + (S[b].z - S[a].z) * f);
           const phi = 1.25 * Math.sin(s * 1.2 * Math.PI * 2 - t * 0.5), rr = RR + 6 + 1.2 * Math.sin(s * 20 - t * 2.5);
           _q.setFromAxisAngle(ax, phi); out.set(0, rr, 0).applyQuaternion(_q); if (up) up.copy(out).normalize(); out.add(pv); };
         dragons.push(d);
@@ -201,11 +201,15 @@
       // ---- fogos ----
       if (!F) return;
       if (cam && racing) {
-        fwT -= dt; if (fwT <= 0) { fwT = nf > 0.5 ? 1.4 + Math.random() * 2.2 : 3.5 + Math.random() * 4; launch(pickAround(cam.position.x, cam.position.z, 450)); }
+        // noite de festival: céu cheio (às vezes em dupla/trinca, maiores); de dia, de vez em quando
+        fwT -= dt; if (fwT <= 0) { const big = nf > 0.5; fwT = big ? 0.9 + Math.random() * 1.6 : 3.5 + Math.random() * 4;
+          const n = big ? (Math.random() < 0.35 ? (Math.random() < 0.4 ? 3 : 2) : 1) : 1;
+          for (let j = 0; j < n; j++) queue.push({ t: j * 0.18, fn: () => launch(pickAround(cam.position.x, cam.position.z, 450), big ? { scale: 1.1 + Math.random() * 0.6 } : null) }); }
         if (P && P.lap !== lapSeen) { if (lapSeen >= 0 && P.lap > lapSeen && !P.finished) { const last = P.lap === CFG.LAPS; volley(last ? 9 : 5, last ? 0.32 : 0.4, last ? { type: 'kamuro' } : null); if (last) volley(4, 0.5, { type: 'sakura', pal: 'sakura' }); } lapSeen = P.lap; }
         if (P && P.finished && !finSeen) { finSeen = true; volley(26, 0.22); volley(6, 0.6, { type: 'willow', h: 120 }); }
       }
       for (let k = queue.length - 1; k >= 0; k--) { queue[k].t -= dt; if (queue[k].t <= 0) { const q = queue.splice(k, 1)[0]; q.fn(); } }
+      if (F.points && F.points.material) { const m = F.points.material; if (m._s0 == null) m._s0 = m.size; m.size = m._s0 * (1 + 0.35 * nf); }   // fagulhas mais gordas à noite (mais brilho)
       F.step(dt, cam ? cam.position : null);
     });
     return { fogos: F, gates, dragons };

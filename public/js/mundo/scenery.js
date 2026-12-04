@@ -217,9 +217,9 @@
       const group = new THREE.Group(); group.userData.dynamic = true; root.add(group);
       const chunks = [], d = new THREE.Object3D(), tmp = new THREE.Color();
       const byChunk = new Map();
-      // blocos: o que fica perto da pista (versão detalhada, projeta sombra) em 2x CH; o que é distante (versão leve, florestas,
-      // morros) em blocos 3x maiores -> bem menos chamadas de desenho (eram ~420 só de cenário por quadro)
-      const push = (k, inst) => { const ch = k.chunk || inst.lo || k.id === 'forest' || k.id === 'hill' || k.id === 'pineFar' ? CH * 3 : CH * 2;   // perto: 2x (600 m); longe: 3x (900 m)
+      // blocos: o que fica perto da pista (versão detalhada, projeta sombra) em CH; o que é distante (versão leve, florestas,
+      // morros) em blocos 2x maiores; k.chunk (folhas no chão) usa o tamanho próprio. Cada bloco tem culling de câmera/sombra
+      const push = (k, inst) => { const ch = k.chunk || (inst.lo || k.id === 'forest' || k.id === 'hill' || k.id === 'pineFar' ? CH * 2 : CH);   // perto: 1x (300 m); longe: 2x (600 m). Antes os blocos eram enormes (600/900 m) porque o culling não funcionava e nada era descartado mesmo
         const sp = k.split && !inst.lo;   // pinheiro perto: um bloco por modelo
         const key = Math.floor(inst.x / ch) + ',' + Math.floor(inst.z / ch) + ',' + k.id + (inst.lo ? 'L' : '') + (sp ? ':' + inst.v : '');
         if (!byChunk.has(key)) byChunk.set(key, { k, geo: sp ? k.split(inst.v) : inst.lo ? k.geoLo : k.geo, items: [] }); byChunk.get(key).items.push(inst); };
@@ -246,6 +246,9 @@
         items.forEach((i, n) => { d.position.set(i.x - cx, i.y, i.z - cz); if (i.q) d.quaternion.copy(i.q); else d.rotation.set(0, i.ry, 0); d.scale.set(i.sx, i.sy, i.sz); d.updateMatrix(); im.setMatrixAt(n, d.matrix);
           im.setColorAt(n, i.c || tmp.set(0xffffff)); });   // sempre com instanceColor: o r128 não separa programas com/sem cor de instância
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        // culling de verdade: no r128 a InstancedMesh nasce com frustumCulled = false (o bloco era desenhado mesmo fora da
+        // câmera). Esfera 3D certa (inclui a altura do terreno), com 1 m de folga para o vento nas folhas
+        { const sph = window.GEO && GEO.instSphere ? GEO.instSphere(im, 1) : null; if (sph) { g.boundingSphere = sph; im.frustumCulled = true; } }
         im.position.set(cx, 0, cz); im.castShadow = k.shadow && items.some(i => i.near); im.receiveShadow = !!k.recv; if (k.order) im.renderOrder = k.order;   // folhas: depois do chão (não gravam profundidade)
         if (k.variants) im.customDepthMaterial = Pines.depthMaterial();   // sombra com o modelo certo de cada árvore
         im.userData.noOutline = true; im.matrixAutoUpdate = false; im.updateMatrix();

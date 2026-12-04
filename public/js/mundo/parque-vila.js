@@ -148,15 +148,24 @@
           hip(ww + 2.4, ww + 2.4, 0.9, ROOF, 0, y + fh - 0.6, 0, 0, true); }
         const top = 0.6 + floors * 3.6; hip(w + 1, w + 1, 3.4, ROOF, 0, top - 0.3, 0); cyl(0.2, 0.25, 2.4, GOLD, 0, top + 2.6, 0, 6);
         box(1.6, floors * 2.2, 0.35, sign, w / 2 + 0.2, 2.5, w / 2 - 1.2); box(1.8, 0.4, 0.45, GOLD, w / 2 + 0.2, 2.3 + floors * 2.2, w / 2 - 1.2);
-        return { g: mergeColored(P.splice(0)), win: mergeColored(WIN.splice(0)) }; };
+        // letreiro de NEON na lâmina da placa: contorno + "caracteres" dos dois lados (acende forte à noite, vira brilho no bloom)
+        { const sx = w / 2 + 0.2, sz = w / 2 - 1.2, sh = floors * 2.2;
+          [-0.86, 0.86].forEach(o => NEON.push({ g: new THREE.BoxGeometry(0.14, sh, 0.5), col: 0xffffff, m: M4(sx + o, 2.5 + sh / 2, sz) }));
+          for (let y = 3.3; y < 2.5 + sh - 0.8; y += 1.5) [-1, 1].forEach(f => { NEON.push({ g: new THREE.BoxGeometry(0.9, 0.12, 0.06), col: 0xffffff, m: M4(sx, y + 0.5, sz + f * 0.2) }, { g: new THREE.BoxGeometry(0.12, 0.9, 0.06), col: 0xffffff, m: M4(sx + (y % 3 > 1.5 ? 0.18 : -0.18), y + 0.3, sz + f * 0.2) }); });
+          // faixa de neon no beiral do último andar
+          const ww = w - (floors - 1) * 0.25 + 2.5, ty = 0.6 + floors * 3.6 - 0.75;
+          [[0, ww / 2], [0, -ww / 2], [ww / 2, 0], [-ww / 2, 0]].forEach(([x, z]) => NEON.push({ g: new THREE.BoxGeometry(x ? 0.12 : ww, 0.14, x ? ww : 0.12), col: 0xffffff, m: M4(x, ty, z) })); }
+        return { g: mergeColored(P.splice(0)), win: mergeColored(WIN.splice(0)), neon: mergeColored(NEON.splice(0)) }; };
       const WIN = [], winM = lam(0x4a4250, { emissive: 0xffc070, emissiveIntensity: 0, vertexColors: true }); winM.userData.unique = true; tr.nightMats.push({ m: winM, min: 0, max: 1.0 });
+      // neon: uma cor por modelo de prédio (rosa, ciano, âmbar, violeta) — como as placas de rua de uma cidade em festa
+      const NEON = [], neonM = [0xff3d9a, 0x35e0ff, 0xffa22e, 0xb05cff].map(c => { const m = new THREE.MeshLambertMaterial({ color: 0x1a1418, emissive: c, emissiveIntensity: 0.1 }); m.userData.unique = true; tr.nightMats.push({ m, min: 0.1, max: 1.8 }); return m; });
       const models = [mk(10, 6, 0xd9c7a8, 0xc0392b), mk(9, 8, 0xb6503d, 0xd9a441), mk(12, 5, 0xe8dcc6, 0x2f4f7f), mk(8, 9, 0xc98b5a, 0xc0392b)], lists = models.map(() => []);
       for (let n = 0, tries = 0; n < (LO ? 14 : 30) && tries < 600; tries++) { const i = Math.floor(rnd() * N), sd = rnd() < 0.5 ? -1 : 1, p = side(i, sd * (W + 110 + rnd() * 90), 0);
         if (distTrack(p.x, p.z) < W + 95 || !isFree(p.x, p.z, 10) || inCutArea(p.x, p.z)) continue;
         lists[n % models.length].push({ x: p.x, z: p.z, ry: faceTrack(p, i) }); reserve(p.x, p.z, 10); tr.blockers.push({ x: p.x, y: 14, z: p.z, r: 8 }); n++; }
       const d = new THREE.Object3D();
-      models.forEach((md, v) => { const L = lists[v]; if (!L.length) return; const im = new THREE.InstancedMesh(md.g, vcol, L.length), iw = new THREE.InstancedMesh(md.win, winM, L.length);   // janelas: acendem à noite
-        L.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, o.ry, 0); d.updateMatrix(); im.setMatrixAt(k, d.matrix); iw.setMatrixAt(k, d.matrix); }); im.castShadow = true; add(im); add(iw); }); }
+      models.forEach((md, v) => { const L = lists[v]; if (!L.length) return; const im = new THREE.InstancedMesh(md.g, vcol, L.length), iw = new THREE.InstancedMesh(md.win, winM, L.length), ineon = new THREE.InstancedMesh(md.neon, neonM[v % neonM.length], L.length);   // janelas e neon: acendem à noite
+        L.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, o.ry, 0); d.updateMatrix(); im.setMatrixAt(k, d.matrix); iw.setMatrixAt(k, d.matrix); ineon.setMatrixAt(k, d.matrix); }); im.castShadow = true; add(im); add(iw); add(ineon); }); }
 
     // ======================================================================
     // FLORESTA DE BAMBU: corredor denso numa reta (dos dois lados) + bosque grande

@@ -620,6 +620,7 @@
 <script src="js/vendor/GLTFLoader.js"></script>
 <script src="js/vendor/SkeletonUtils.js"></script>
 <script src="js/vendor/meshopt_decoder.js"></script>   <!-- descompacta o .glb da Fatecxie (EXT_meshopt_compression) -->
+<script src="js/vendor/meshopt_simplifier.js?v=1.3.0"></script>   <!-- simplifica malhas no navegador: níveis de detalhe dos karts rivais (js/models/lod.js) -->
 <script src="js/vendor/KTX2Loader.js?v=r128"></script>        <!-- lê texturas KTX2 (comprimidas na placa de vídeo) -->
 <script src="js/core/ktx2-setup.js?v=202610311300"></script>       <!-- liga o KTX2 em todo GLTFLoader (tools/ktx2 converte os .glb) -->
 <!-- ordem importa: cada arquivo usa o que foi definido nos anteriores -->
@@ -638,47 +639,48 @@
   check();
 })();
 </script>
-<script src="js/core/config.js?v=202612031900"></script>
+<script src="js/core/config.js?v=202612032200"></script>
 <script src="js/interface/icons.js?v=202610300000"></script>
 <script src="js/core/audio.js?v=202610300000"></script>
 <script src="js/mundo/textures.js?v=202610312900"></script>
 <script src="js/mundo/toon.js?v=202611110100"></script>
-<script src="js/jogo/kart.js?v=202612031800"></script>
+<script src="js/jogo/kart.js?v=202612040200"></script>
 <script src="js/models/materials.js?v=202611091700"></script>
 <script src="js/models/glb.js?v=202611091700"></script>   <!-- carrega os modelos novos: kart, motoca, menino e menina (assets/*.glb) -->
 <script src="js/models/pilot.js?v=202611030100"></script>
-<script src="js/models/karts.js?v=202612030100"></script>
+<script src="js/models/karts.js?v=202612040200"></script>
+<script src="js/models/lod.js?v=202612040200"></script>   <!-- níveis de detalhe (LOD) dos karts rivais -->
 <script src="js/jogo/custom.js?v=202611030900"></script>
 <script src="js/jogo/ai.js?v=202610300000"></script>
 <script src="js/mundo/sunflare.js?v=202611061600"></script>
-<script src="js/mundo/tracks.js?v=202612030100"></script>
-<script src="js/mundo/warp.js?v=202612031900"></script>
+<script src="js/mundo/tracks.js?v=202612040200"></script>
+<script src="js/mundo/warp.js?v=202612032000"></script>
 <script src="js/mundo/dragao.js?v=202612031900"></script>
-<script src="js/mundo/fogos.js?v=202612031900"></script>
-<script src="js/mundo/parque-festa.js?v=202612031900"></script>
-<script src="js/mundo/parque-vila.js?v=202612031900"></script>
-<script src="js/mundo/parque.js?v=202612031900"></script>
+<script src="js/mundo/fogos.js?v=202612032200"></script>
+<script src="js/mundo/parque-festa.js?v=202612032200"></script>
+<script src="js/mundo/parque-vila.js?v=202612032200"></script>
+<script src="js/mundo/parque.js?v=202612040200"></script>
 <script src="js/mundo/pines.js?v=202610312300"></script>
-<script src="js/mundo/props.js?v=202612030100"></script>
-<script src="js/mundo/scenery.js?v=202610311950"></script>
+<script src="js/mundo/props.js?v=202612040200"></script>
+<script src="js/mundo/scenery.js?v=202612040200"></script>
 <script src="js/online/net.js?v=202610300000"></script>
 <script src="js/online/online.js?v=202611051000"></script>
 <script src="js/interface/logo.js?v=202610300000"></script>
 <script src="js/interface/logo3d.js?v=202611110100"></script>   <!-- KARTEC da logo em 3D (assets/models/karttec_logo.glb) -->
 <script src="js/opening.js?v=202611010200"></script>   <!-- cutscene de abertura: drift em dupla, salto em câmera lenta e logo KARTEC -->
-<script src="js/interface/ui.js?v=202610311500"></script>
+<script src="js/interface/ui.js?v=202612040200"></script>
 <script src="js/interface/speedo3d.js?v=202610300000"></script>
 <script src="js/interface/settings.js?v=202612030100"></script>
-<script src="js/interface/patchnotes.js?v=202612031900"></script>
+<script src="js/interface/patchnotes.js?v=202612040200"></script>
 <script src="js/mundo/sky.js?v=202611110100"></script>   <!-- céu, sol/lua e nuvens: o MESMO no jogo e no lobby -->
 <script src="js/interface/showroom.js?v=202611110100"></script>   <!-- vitrine 3D: pátio + showroom da Garagem (cenário por código, sem .glb) -->
 <script src="js/interface/garage.js?v=202611110100"></script>
 <script src="js/interface/intro.js?v=202610300000"></script>
-<script src="js/interface/podium.js?v=202612031900"></script>
+<script src="js/interface/podium.js?v=202612032200"></script>
 <script src="js/mundo/smoke.js?v=202610305800"></script>   <!-- fumaça fofa realista do jogo todo (escapamento, drift, poeira, giro da banana) -->
-<script src="js/jogo/items.js?v=202612030100"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
-<script src="js/mundo/postfx.js?v=202611110100"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
-<script src="js/core/main.js?v=202612031900"></script>
+<script src="js/jogo/items.js?v=202612040200"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
+<script src="js/mundo/postfx.js?v=202612040200"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
+<script src="js/core/main.js?v=202612040200"></script>
 <script src="js/interface/cursor.js?v=202611051000"></script>
 </body>
 </html>

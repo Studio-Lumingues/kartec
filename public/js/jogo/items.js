@@ -835,6 +835,10 @@
       this._warmGhosts = [];
       (karts || []).forEach(k => { try { const r = kartRoot(k, this.scene); if (!r) return; const G = makeGhosts(r); G.list.forEach(x => { x.visible = false; x.name = 'spinGhostWarm'; }); this._warmGhosts.push(G); } catch (e) { } });
     },
+    // depois da pré-compilação os fantasmas de aquecimento não precisam ficar pendurados nos karts: eram ~200 a 460 objetos
+    // escondidos POR KART que o three.js percorria e recalculava (matriz) em todo quadro. Saem do grafo da cena; os
+    // materiais continuam vivos, então os programas compilados continuam guardados (o giro de verdade não recompila).
+    parkWarm() { (this._warmGhosts || []).forEach(G => G.list.forEach(x => { if (x.parent) x.parent.remove(x); })); },
     unwarm() {
       if (this._warm) { this._warm.parent && this._warm.parent.remove(this._warm); this._warm = null; }
       (this._warmGhosts || []).forEach(G => { G.list.forEach(x => x.parent && x.parent.remove(x)); G.mats.forEach(m => m.dispose()); }); this._warmGhosts = [];
@@ -1220,19 +1224,23 @@
       if (!slot) return;
       const show = !!(this.on && P && window.Game && (Game.state === 'race' || Game.state === 'countdown' || Game.state === 'finish'));
       slot.classList.toggle('on', show); if (!show) { this._mT = 0; this._reel = null; return; }
-      if ((this._mT = (this._mT || 0) - (dt || 0)) <= 0) { this._mT = 0.5; mountSlot(); }
+      if ((this._mT = (this._mT || 0) - (dt || 0)) <= 0) { this._mT = 0.5; mountSlot(); this._lapGeo = null; }
       dt = Math.min(0.1, dt || 1 / 60); const t = this.t;
       // ----- mesmo movimento da placa da volta -----
       // copia a transformação da placa (inclusive translate/rotate/scale separados) usando o MESMO ponto de origem da placa,
       // convertido para o slot: assim placa e slot giram/inclinam juntos, como se fossem uma peça só no mesmo plano
+      // Desempenho: getComputedStyle + offsetLeft em todo quadro obrigavam o navegador a recalcular estilo e layout da página
+      // a cada quadro (caro no celular). A posição e a origem só são medidas a cada 0,5 s (junto do mountSlot); por quadro
+      // só se copia o transform que o HudFx (ui.js) escreve direto no estilo da placa (nenhuma animação CSS mexe nela).
       const lap = document.getElementById('lap');
       if (lap) {
-        const cs = getComputedStyle(lap), tf = cs.transform && cs.transform !== 'none' ? cs.transform : '';
-        const o = (cs.transformOrigin || '0px 0px').split(' ').map(parseFloat), dx = lap.offsetLeft - slot.offsetLeft, dy = lap.offsetTop - slot.offsetTop;
-        const org = (o[0] + dx).toFixed(1) + 'px ' + (o[1] + dy).toFixed(1) + 'px' + (o[2] ? ' ' + o[2] + 'px' : '');
-        const sw = slotSw.style;
-        if (sw.transform !== tf) sw.transform = tf; if (sw.transformOrigin !== org) sw.transformOrigin = org;
-        ['translate', 'rotate', 'scale'].forEach(pp => { const v = cs[pp] && cs[pp] !== 'none' ? cs[pp] : ''; if (sw[pp] !== v) sw[pp] = v; });
+        let G = this._lapGeo;
+        if (!G) { const cs = getComputedStyle(lap), o = (cs.transformOrigin || '0px 0px').split(' ').map(parseFloat), dx = lap.offsetLeft - slot.offsetLeft, dy = lap.offsetTop - slot.offsetTop;
+          G = this._lapGeo = { org: (o[0] + dx).toFixed(1) + 'px ' + (o[1] + dy).toFixed(1) + 'px' + (o[2] ? ' ' + o[2] + 'px' : ''),
+            ind: ['translate', 'rotate', 'scale'].map(pp => cs[pp] && cs[pp] !== 'none' ? cs[pp] : '') }; }
+        const tf = lap.style.transform || '', sw = slotSw.style;
+        if (sw.transform !== tf) sw.transform = tf; if (sw.transformOrigin !== G.org) sw.transformOrigin = G.org;
+        ['translate', 'rotate', 'scale'].forEach((pp, i) => { const v = G.ind[i]; if (sw[pp] !== v) sw[pp] = v; });
       }
       // ----- estado -----
       const roll = P.itemRoll > 0, has = !roll && !!P.item;

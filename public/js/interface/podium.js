@@ -365,10 +365,10 @@
         this.skyLanD = []; for (let k = 0; k < n; k++) this.skyLanD.push({ x: (r() - 0.5) * 260, y: r() * 120, z: -60 - r() * 140, v: 1.5 + r() * 1.5, ph: r() * 6.3 });
         im.frustumCulled = false; add(im); }
       // FOGOS de verdade (fogos.js) — só neste tema
-      this.fogos = window.Fogos ? Fogos.create({ add: o => g.add(o), remove: o => g.remove(o) }, { max: 1800, far: 260, size: 2.2 }) : null;
+      this.fogos = window.Fogos ? Fogos.create({ add: o => g.add(o), remove: o => g.remove(o) }, { max: 1800, far: 260, size: 2.2, cam: this.camera }) : null;
     },
     setTheme(th) {
-      const sak = th === 'sakura'; THEME = sak ? 'sakura' : 'gala'; this.theme = THEME;
+      const sak = th === 'sakura'; THEME = sak ? 'sakura' : 'gala'; this.theme = THEME; if (this.hemi) this.hemi.color.set(0xc9b8ff);
       this.sak.visible = sak; this.galaOnly.forEach(o => { o.visible = !sak; });
       this.sky.material.map = sak ? this.skyTexS : this.skyTexG; this.sky.material.needsUpdate = true;
       this.scene.fog.color.set(sak ? 0x5a2a4a : 0x4a2a6a); this.scene.background.set(sak ? 0x3a1a3a : 0x2a1d5a);
@@ -394,6 +394,8 @@
       if (at >= 0 && !this._fwBig) { this._fwBig = true; for (let k = 0; k < 7; k++) F.shell((k - 3) * 22, 0, -80 - (k % 2) * 30, { h: 24 + (k % 3) * 8, type: ['sakura', 'chrys', 'ring', 'sakura', 'peony', 'willow', 'sakura'][k], colors: Fogos.PAL[['sakura', 'mix', 'gold', 'sakura', 'violet', 'gold', 'red'][k]] }); }
       if (at >= 0) { this.fwT -= dt; if (this.fwT <= 0) { this.fwT = 0.55 + Math.random() * 0.7; F.shell((Math.random() - 0.5) * 150, 0, -70 - Math.random() * 60, { h: 22 + Math.random() * 18 }); } }
       F.step(dt, this.camera.position);
+      // cada estouro pinta o palco com a cor dele por um instante (luz ambiente, sem luz nova)
+      { const k = Math.min(1, F.flash.k); this.hemi.color.set(0xc9b8ff).lerp(F.flash.col, Math.min(0.5, k * 0.55)).multiplyScalar(1 + 0.55 * k); }
     },
 
     // results: [{name, color, spec, player}] em ordem de classificação (até 8)

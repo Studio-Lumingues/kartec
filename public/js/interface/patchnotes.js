@@ -11,7 +11,29 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: hover suave, dragões, fogos e pódio do festival', items: [
+    { at: 'auto', title: 'Jogo bem mais leve no PC e no celular', items: [
+      'O visual não mudou, mas a cena desenha menos da metade dos triângulos de antes: de 9,1 para 3,4 milhões por quadro no Circuito Clássico e de 7,8 para 2,8 milhões no Parque Sakura',
+      'Árvores, grama, flores, pedras, pneus e enfeites repetidos deixam de ser desenhados quando estão fora da câmera ou longe da área de sombra. Antes saíam inteiros em todo quadro, até os que estavam atrás de você',
+      'Rivais distantes usam uma versão simplificada do kart e do piloto, gerada na hora, com diferença menor que um pixel. O seu kart, o pódio e a garagem usam sempre o modelo completo',
+      'Sombra dos karts: rival pequeno na tela não projeta mais a sombra que nem aparece, e parafusos e frisos minúsculos saíram do mapa de sombra',
+      'De dia, faróis e postes apagados saem da conta de iluminação. Antes cada pixel calculava até 10 luzes com força zero. À noite e nos túneis tudo acende igual, sem travar na troca',
+      'Brilho, feixe e mancha de luz dos faróis não são mais desenhados de dia, quando estão apagados',
+      'Velocímetro, placa da volta e barra de turbo não obrigam mais o navegador a recalcular o layout da página em todo quadro (menos travadinhas)',
+      'Menos objetos escondidos na cena: a parte do jogo que roda a cada quadro leva cerca de metade do tempo de antes'
+    ] },
+    { at: '2026-12-03T17:51:21-03:00', title: 'Parque Sakura: hover sem puxão e noite de festival', items: [
+      'Noite de festival no Parque Sakura: céu índigo e violeta, horizonte com névoa âmbar de cidade iluminada e uma lua cheia grande e alaranjada, com halo',
+      'Iluminação mais colorida à noite nessa pista: mais brilho (bloom) nas lanternas, letreiros e fogos, cores mais vivas, luz âmbar e sombras violeta. Com efeitos no modo simples, o brilho extra fica desligado',
+      'Letreiros de neon nos prédios da cidade (rosa, ciano, âmbar e violeta) e lanternas mais fortes à noite',
+      'Fogos de artifício pintam a cena: cada estouro perto de você ilumina pista e karts com a cor dele, também no pódio do festival',
+      'Mais fogos à noite, às vezes em dupla ou trinca, e maiores',
+      'A corrida no Parque Sakura começa no pôr do sol e a noite dura bem mais, para aproveitar o festival',
+      'Hover sem puxão: antes, ao entrar no hover, a pista desenhada andava dezenas de metros de lado enquanto o kart seguia reto, e parecia que ele era puxado. Agora a pista inclina em volta da própria borda e o kart e a câmera seguem a direção real da pista desenhada',
+      'Câmera do hover mais macia: acompanha a inclinação com um leve amortecimento, sempre atrás do kart',
+      'Primeiro hover: no lugar da parede quase de lado, uma curva compensada de 45° para dentro da curva grande, estilo velódromo. A borda de dentro fica e a de fora sobe',
+      'Túnel do Dragão: o saca-rolha de 360° virou uma onda suave dentro dos anéis, que inclina para um lado e depois para o outro, sem espiral'
+    ] },
+    { at: '2026-12-03T14:33:36-03:00', title: 'Parque Sakura: hover suave, dragões, fogos e pódio do festival', items: [
       'Entrada e saída do hover bem mais suaves: a pista começa a deitar numa reta e leva quase o dobro do caminho para girar, sem tranco. No saca-rolha o giro acelera e freia aos poucos',
       'Curvas mais abertas nos hovers: a curva de 150° ficou com raio maior, e o grampo antes do saca-rolha e a curva da saída também abriram',
       'Portais do Dragão no primeiro hover: passe por dentro para acender o arco e ganhar um empurrão de turbo (e um fogo de artifício em cima do portal)',
