@@ -3,13 +3,13 @@
 //
 //  * PORTAIS DO DRAGÃO no 1º hover: arcos laqueados com pérola dourada, presos na pista girada. Passar por dentro acende
 //    o arco, dá um empurrão de turbo (para todos, bots também) e, se foi você, solta um fogo de artifício em cima do portal.
-//  * MURALHA DO DRAGÃO (wallride do 2º hover): setas douradas pintadas no asfalto da parede, com uma luz que corre para a
-//    frente e pisca quando você passa; um dragão de jade gigante fica deitado na crista da parede, ondulando, e o pescoço
-//    dele desce por cima da pista na saída (os karts passam por baixo da cabeça).
+//  * ESPIRAL DO DRAGÃO (2º hover, zona com spiral: 1): um dragão de jade gigante fica enrolado na Torre do Dragão (pagode do
+//    parque.js no meio da volta), subindo e descendo em hélice devagar, e uma pérola dourada brilha no topo da torre.
 //  * DRAGÕES VOADORES (dragao.js): dois dragões de festival dão voltas por cima da curva de 150° (um persegue a pérola).
 //    À noite acendem como lanternas.
 //  * BALÕES-LANTERNA gigantes: na curva compensada, girados junto com a pista (quem anda inclinado os vê "em pé" ao lado);
-//    na muralha, em pé no céu do lado aberto (quem anda na parede os vê "em cima"). LANTERNAS DO CÉU sobem do parque.
+//    na espiral, em pé no céu do lado de fora da volta. LANTERNAS DO CÉU sobem do parque.
+//  * (wallride 'ride', hoje sem uso: setas douradas na parede e o dragão deitado na crista, como na antiga Muralha do Dragão)
 //  * FOGOS DE ARTIFÍCIO (fogos.js): de vez em quando (mais à noite), em cada volta sua, na última volta e uma chuva final
 //    quando você cruza a chegada.
 // =====================================================================================
@@ -24,7 +24,7 @@
     const night = () => (window.Env && Env.nightF) || 0;
     const sfx = (fn, ...a) => { try { const X = window.UI && UI.Sfx; if (X && X[fn]) X[fn](...a); } catch (e) { } };
     const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
-    const wall = WP.zones.find(z => z.kind === 'wall' || z.kind === 'bank'), ride = WP.zones.find(z => z.kind === 'ride');
+    const wall = WP.zones.find(z => (z.kind === 'wall' || z.kind === 'bank') && !z.spiral), ride = WP.zones.find(z => z.kind === 'ride'), spiral = WP.zones.find(z => z.spiral);
     const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = V3(0, 0, 0), _a = V3(0, 0, 0), _o = new THREE.Object3D();
     const sstep = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
     // ponto plano no nó fracionário u (lateral lat, h acima do asfalto)
@@ -106,7 +106,7 @@
     // ======================================================================
     // DRAGÕES VOADORES
     // ======================================================================
-    const dragons = [];
+    const dragons = []; let towerPearl = null;
     if (window.Dragao) {
       // centro da curva de 150° do 1º hover (lado de dentro): centroide do arco + raio
       if (wall) {
@@ -118,6 +118,23 @@
           dragons.push(d); };
         mk({ segs: LO ? 26 : 40, len: 150, r: 3.4, top: 0xd52a1e, belly: 0xffcf5a, fin: 0xffc21a, mane: 0x2fae7a }, 95, 66, 0.11, 0);
         if (!LO) mk({ segs: 34, len: 125, r: 3.0, top: 0xe8a81a, belly: 0xfff0b8, fin: 0xd8261c, mane: 0xd8261c, pearl: false }, 122, 80, 0.11, Math.PI * 0.85);
+      }
+      // ESPIRAL DO DRAGÃO: dragão de jade gigante enrolado na Torre do Dragão. A cabeça dá a volta devagar (~5 m/s) e o corpo vem
+      // atrás na mesma circunferência; a altura é uma onda lenta ao longo do corpo (período de ~90 s), então ele sobe e desce em
+      // hélice em volta da torre, sempre à vista de quem está na volta
+      const TW = tr.dragonTower;
+      if (spiral && TW) {
+        const Rc = Math.max(28, Math.min(40, TW.clear - 20)), len = LO ? 220 : 300, top = TW.H - 18;
+        const d = Dragao.create({ segs: LO ? 48 : 72, len, r: 4.8, top: 0x1f9a6a, belly: 0xf6e3a0, fin: 0xffc21a, mane: 0xd8261c });
+        add(d.group); glows.push(d);
+        d.path = (s, t, out, up) => { const a = t * 0.16 - s * len / Rc, r = Rc + 2.2 * Math.sin(s * 9 + t * 0.8);
+          const y = 10 + (top - 10) * (0.5 + 0.5 * Math.sin(t * 0.07 - s * 2.4)) + 2.4 * Math.sin(s * 12 - t * 1.6);
+          out.set(TW.x + Math.cos(a) * r, y, TW.z + Math.sin(a) * r); if (up) up.set(0, 1, 0); };
+        dragons.push(d);
+        // pérola dourada no topo da torre (pulsa devagar e brilha mais à noite)
+        const pm = new THREE.MeshBasicMaterial({ color: 0xfff0c0 }); pm.userData.unique = true;
+        const pearl = new THREE.Mesh(new THREE.SphereGeometry(3, 18, 14), pm); pearl.position.set(TW.x, TW.H + 2.8, TW.z); pearl.userData.dynamic = true; pearl.userData.noOutline = true; add(pearl);
+        const gl = glowSpr(0xffc060, 26, 0.5); gl.position.copy(pearl.position); towerPearl = { pearl, gl };
       }
       // dragão de jade deitado na crista da muralha (logo depois do guarda-corpo de cima), ondulando devagar. Perto da saída
       // o pescoço desce para o meio da pista e a cabeça fica por cima dela, olhando para a frente (os karts passam por baixo)
@@ -143,6 +160,8 @@
       if (wall) for (let i = wall.a + 16; i < wall.b - 8; i += 22) spots.push([i, (spots.length % 2 ? 1 : -1), 20 + (spots.length % 3) * 5]);
       // muralha: em pé no céu do lado aberto (para onde a parede olha), na altura do meio da parede
       if (ride) for (let i = ride.a + 10, j = 0; i < ride.b - 6; i += 17, j++) spots.push([i, -Math.sign(ride.rad), 22 + (j % 3) * 7, W + CB + 26 + (j % 2) * 16]);
+      // espiral: em pé no céu do lado de fora da volta (o lado que a curva compensada levanta), acima da altura da pista
+      if (spiral) for (let i = spiral.a + 14, j = 0; i < spiral.b - 10; i += 26, j++) spots.push([i, Math.sign(spiral.rad), 24 + (j % 3) * 8, W + CB + 30 + (j % 2) * 18]);
       const n = spots.length;
       if (n) {
         const bodyG = new THREE.SphereGeometry(1, 16, 12); bodyG.scale(1, 1.18, 1);
@@ -215,6 +234,7 @@
       // ---- dragões, balões, lanternas do céu (só perto da câmera: longe ninguém vê o detalhe) ----
       const cam = window.Fx && Fx.cam;
       dragons.forEach(d => { d.pose(d.path, t); });
+      if (towerPearl) { const ps = 1 + 0.06 * Math.sin(t * 1.7); towerPearl.pearl.scale.setScalar(ps); towerPearl.gl.material.opacity = 0.3 + 0.45 * nf + 0.1 * Math.sin(t * 1.7); towerPearl.gl.scale.setScalar(26 + 12 * nf); }
       glows.forEach(d => d.setGlow && d.setGlow(0.12 + 0.75 * nf));
       if (balloons.step) balloons.step(t);
       if (sky.step) sky.step(t, dt);

@@ -11,7 +11,19 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Parque Sakura: wallride na Muralha do Dragão', items: [
+    { at: 'auto', title: 'Classes de velocidade, Espiral do Dragão e horizonte com vida', items: [
+      'Classes de velocidade em Preparar corrida: Calmo (80 km/h), Regular (100), Veloz (118) e KARTEC! (135). Nas mais calmas dá tempo de fazer cada drift com calma; o KARTEC! é a velocidade clássica de sempre',
+      'A classe vale para todo mundo: você, os rivais, o turbo, o foguete e o tijolo. O velocímetro mostra os km/h de verdade e o jogo lembra a última classe escolhida',
+      'Online: quem cria a sala escolhe a velocidade (e pode trocar no lobby); a lista de salas mostra a classe de cada uma',
+      'Parque Sakura: a Muralha do Dragão deu lugar à ESPIRAL DO DRAGÃO. No fim da reta a pista dá uma volta inteira em volta da Torre do Dragão, sobe até 26 m e passa POR CIMA da própria reta de entrada',
+      'Transições limpas na espiral: a curva aperta e abre aos poucos, a inclinação de 24° entra e sai devagar e a subida e a descida são macias. A pista ficou uns 690 m mais longa',
+      'Torre do Dragão: pagode de 7 andares no meio da volta, com um dragão de jade gigante enrolado nela subindo e descendo devagar e uma pérola dourada no topo. Balões-lanterna em volta e tudo aceso à noite',
+      'Horizonte com vida no Parque Sakura: montanhas com um vulcão nevado, uma cidade nas colinas (casas de telhado curvo, pagodes, castelo, torre e roda-gigante) e uma mata de cerejeiras lá longe. À noite as janelas e as luzes da cidade acendem',
+      'Cerejeiras refeitas: tronco curvo com galhos e copa redonda em nuvens de flores, sem cara de polígono. Três formas diferentes, também no pódio',
+      'Bem menos lanternas na largada: saíram as duas fileiras de varais dos lados da reta e o cordão que atravessa a pista ficou mais leve',
+      'Preparar corrida mais compacta em telas baixas: as quatro regras cabem sem rolar'
+    ] },
+    { at: '2026-12-04T12:31:35-03:00', title: 'Parque Sakura: wallride na Muralha do Dragão', items: [
       'O Túnel do Dragão virou a MURALHA DO DRAGÃO: na reta longa a pista sobe pelo lado direito e vira uma parede de 72°, segura um bom trecho e desce antes da curva. Nada de saca-rolha: é um wallride de verdade',
       'A câmera acompanha só parte do giro na parede, então a pista fica um pouco inclinada na tela e dá para ver que você está andando de lado',
       'Os anéis simples saíram. No lugar: setas douradas pintadas na parede com uma luz que corre para a frente e pisca quando você passa, costas da parede com escamas laqueadas de vermelho e dourado e arcobotantes segurando a parte alta',

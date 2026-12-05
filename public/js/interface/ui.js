@@ -554,7 +554,12 @@
 
   const UI = {
     Sfx, Fairy, Mini, Records, fmt, SpeedLines, HudFx,
-    trackIdx: 0, mode: 'single', diff: 'normal', laps: CFG.LAPS,   // Copa Kartec desativada ("Em breve"): começa em corrida única
+    // botões das classes de velocidade: km/h da máxima calculado do config (o mesmo número do velocímetro) e a escolhida acesa
+    speedKmh(c) { const B = CFG.PHYS.BASE || CFG.PHYS; return Math.round(B.MAX * c.mult * B.KMH / (CFG.SPEED_REF || 1.8)); },
+    paintSpeedSeg(el, v) { if (!el) return; el.querySelectorAll('button').forEach(b => { const c = CFG.SPEED_CLASSES.find(q => q.id === b.dataset.v), on = b.dataset.v === v;
+      if (c) { const sp = b.querySelector('span'); if (sp) sp.textContent = UI.speedKmh(c) + ' km/h'; b.title = c.label + ' · ' + c.hint; }
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); },
+    trackIdx: 0, mode: 'single', diff: 'normal', laps: CFG.LAPS, speedCls: CFG.SPEED_DEFAULT || 'regular',   // Copa Kartec desativada ("Em breve"): começa em corrida única
     init(h) {
       this.h = h;
       SpeedLines.init();
@@ -569,6 +574,11 @@
       }));
       seg('modeSeg', 'mode', () => this.refreshTracks());
       seg('diffSeg', 'diff');
+      // classe de velocidade (Calmo, Regular, Veloz, KARTEC!): o jogo lembra a última escolhida
+      const SPK = CFG.STORAGE + '-speed';
+      try { const v = localStorage.getItem(SPK); if (v && CFG.SPEED_CLASSES.some(c => c.id === v)) this.speedCls = v; } catch (e) { }
+      UI.paintSpeedSeg($('speedSeg'), this.speedCls);
+      seg('speedSeg', 'speedCls', v => { try { localStorage.setItem(SPK, v); } catch (e) { } });
       // voltas
       $('lapStep').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
         const o = CFG.LAPS_OPTIONS, i = Math.max(0, Math.min(o.length - 1, o.indexOf(this.laps) + (+b.dataset.d))); this.laps = o[i]; $('lapVal').textContent = this.laps; Sfx.tone(700, 0, 0.05, 'triangle', 0.06);

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612030100">
+<link rel="stylesheet" href="style.css?v=202612051800">
 <style>
   /* abertura do estúdio: fundo preto, logo centralizada (aparece rápido, some em fade out) */
   #boot.studio { background: #000; z-index: 40; }
@@ -193,6 +193,16 @@
           </div>
         </div>
         <div class="optRow">
+          <h3>Velocidade</h3>
+          <!-- classes de velocidade (config.js: SPEED_CLASSES). KARTEC! = a velocidade clássica do jogo -->
+          <div class="seg mini quad speedSeg" id="speedSeg" role="radiogroup" aria-label="Velocidade">
+            <button type="button" data-v="calmo" role="radio" aria-checked="false">Calmo<span>80 km/h</span></button>
+            <button type="button" data-v="regular" class="on" role="radio" aria-checked="true">Regular<span>100 km/h</span></button>
+            <button type="button" data-v="veloz" role="radio" aria-checked="false">Veloz<span>118 km/h</span></button>
+            <button type="button" data-v="kartec" role="radio" aria-checked="false" class="kartecCls">KARTEC!<span>135 km/h</span></button>
+          </div>
+        </div>
+        <div class="optRow">
           <h3>Voltas</h3>
           <div class="stepper" id="lapStep"><button type="button" class="ghost" data-d="-1" aria-label="Menos voltas">−</button><output id="lapVal">3</output><button type="button" class="ghost" data-d="1" aria-label="Mais voltas">+</button></div>
         </div>
@@ -244,6 +254,7 @@
         <label class="field"><span>Jogadores</span><select id="onMax"></select></label>
         <label class="field" id="onTrackField"><span>Pista</span><select id="onTrack"></select></label>
         <label class="field"><span>Voltas</span><select id="onLaps"></select></label>
+        <label class="field"><span>Velocidade</span><select id="onSpeed"></select></label>
       </div>
       <div class="actions"><button id="onCreateBtn" class="cta" type="button">Criar sala</button></div>
     </div>
@@ -278,6 +289,15 @@
           <div class="seg" id="lobbyModeSeg" role="radiogroup" aria-label="Modo de jogo">
             <button type="button" data-v="single" class="on" role="radio" aria-checked="true"><strong>Corrida única</strong><span>Uma pista, sem pressa</span></button>
             <button type="button" data-v="cup" class="soon" role="radio" aria-checked="false" aria-disabled="true" disabled tabindex="-1"><strong>Copa Kartec <em class="soonBadge">Em breve</em></strong><span>3 pistas, menor tempo somado</span></button>
+          </div>
+        </div>
+        <div class="optRow">
+          <h3>Velocidade</h3>
+          <div class="seg mini quad speedSeg" id="lobbySpeedSeg" role="radiogroup" aria-label="Velocidade">
+            <button type="button" data-v="calmo" role="radio" aria-checked="false">Calmo<span>80 km/h</span></button>
+            <button type="button" data-v="regular" role="radio" aria-checked="false">Regular<span>100 km/h</span></button>
+            <button type="button" data-v="veloz" role="radio" aria-checked="false">Veloz<span>118 km/h</span></button>
+            <button type="button" data-v="kartec" class="on kartecCls" role="radio" aria-checked="true">KARTEC!<span>135 km/h</span></button>
           </div>
         </div>
         <div class="optRow">
@@ -639,7 +659,7 @@
   check();
 })();
 </script>
-<script src="js/core/config.js?v=202612041200"></script>
+<script src="js/core/config.js?v=202612051800"></script>
 <script src="js/interface/icons.js?v=202610300000"></script>
 <script src="js/core/audio.js?v=202610300000"></script>
 <script src="js/mundo/textures.js?v=202610312900"></script>
@@ -653,34 +673,36 @@
 <script src="js/jogo/custom.js?v=202611030900"></script>
 <script src="js/jogo/ai.js?v=202610300000"></script>
 <script src="js/mundo/sunflare.js?v=202611061600"></script>
-<script src="js/mundo/tracks.js?v=202612040200"></script>
-<script src="js/mundo/warp.js?v=202612041200"></script>
-<script src="js/mundo/dragao.js?v=202612041200"></script>
+<script src="js/mundo/tracks.js?v=202612051800"></script>
+<script src="js/mundo/warp.js?v=202612051800"></script>
+<script src="js/mundo/sakura.js?v=202612051800"></script>   <!-- cerejeira arredondada (pista e pódio do Parque Sakura) -->
+<script src="js/mundo/dragao.js?v=202612051800"></script>
 <script src="js/mundo/fogos.js?v=202612032200"></script>
-<script src="js/mundo/parque-festa.js?v=202612041200"></script>
-<script src="js/mundo/parque-vila.js?v=202612041200"></script>
-<script src="js/mundo/parque.js?v=202612041200"></script>
+<script src="js/mundo/parque-festa.js?v=202612051800"></script>
+<script src="js/mundo/parque-vila.js?v=202612051800"></script>
+<script src="js/mundo/parque-fundo.js?v=202612051800"></script>
+<script src="js/mundo/parque.js?v=202612051800"></script>
 <script src="js/mundo/pines.js?v=202610312300"></script>
 <script src="js/mundo/props.js?v=202612040200"></script>
 <script src="js/mundo/scenery.js?v=202612040200"></script>
 <script src="js/online/net.js?v=202610300000"></script>
-<script src="js/online/online.js?v=202611051000"></script>
+<script src="js/online/online.js?v=202612051800"></script>
 <script src="js/interface/logo.js?v=202610300000"></script>
 <script src="js/interface/logo3d.js?v=202611110100"></script>   <!-- KARTEC da logo em 3D (assets/models/karttec_logo.glb) -->
 <script src="js/opening.js?v=202611010200"></script>   <!-- cutscene de abertura: drift em dupla, salto em câmera lenta e logo KARTEC -->
-<script src="js/interface/ui.js?v=202612040200"></script>
+<script src="js/interface/ui.js?v=202612051800"></script>
 <script src="js/interface/speedo3d.js?v=202610300000"></script>
 <script src="js/interface/settings.js?v=202612030100"></script>
-<script src="js/interface/patchnotes.js?v=202612041200"></script>
+<script src="js/interface/patchnotes.js?v=202612051800"></script>
 <script src="js/mundo/sky.js?v=202611110100"></script>   <!-- céu, sol/lua e nuvens: o MESMO no jogo e no lobby -->
 <script src="js/interface/showroom.js?v=202611110100"></script>   <!-- vitrine 3D: pátio + showroom da Garagem (cenário por código, sem .glb) -->
 <script src="js/interface/garage.js?v=202611110100"></script>
 <script src="js/interface/intro.js?v=202610300000"></script>
-<script src="js/interface/podium.js?v=202612032200"></script>
+<script src="js/interface/podium.js?v=202612051800"></script>
 <script src="js/mundo/smoke.js?v=202610305800"></script>   <!-- fumaça fofa realista do jogo todo (escapamento, drift, poeira, giro da banana) -->
-<script src="js/jogo/items.js?v=202612040200"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
+<script src="js/jogo/items.js?v=202612051800"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
 <script src="js/mundo/postfx.js?v=202612040200"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
-<script src="js/core/main.js?v=202612040200"></script>
+<script src="js/core/main.js?v=202612051800"></script>
 <script src="js/interface/cursor.js?v=202611051000"></script>
 </body>
 </html>

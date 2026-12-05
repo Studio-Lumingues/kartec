@@ -93,6 +93,9 @@ function cleanSpec(s) {
   return { model: str(s.model, 'gt'), color: col(s.color, '#e8302a'),
     number: Math.max(0, Math.min(99, s.number | 0)), suit: col(s.suit, '#e8302a'), helmet: col(s.helmet, '#e8302a'), skin: col(s.skin, '#f2b48a'), accessory: str(s.accessory, 'none'), pilot: str(s.pilot, 'menino') };
 }
+// classes de velocidade (public/js/core/config.js: SPEED_CLASSES); sala antiga/sem escolha = KARTEC! (a clássica)
+const SPEEDS = ['calmo', 'regular', 'veloz', 'kartec'];
+const speedOf = v => (SPEEDS.includes(v) ? v : 'kartec');
 function hashPass(pass, salt) { return crypto.scryptSync(pass, salt, 32, { N: 16384, r: 8, p: 1 }); }
 
 // ---------------------------------------------------------------- envio
@@ -100,12 +103,12 @@ const send = (p, obj) => { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.str
 const roomPlayers = r => r.order.map(id => players.get(id)).filter(Boolean);
 const broadcast = (r, obj, except) => { const s = JSON.stringify(obj); roomPlayers(r).forEach(p => { if (p !== except && p.ws && p.ws.readyState === 1) p.ws.send(s); }); };
 function roomView(r) {
-  return { id: r.id, name: r.name, max: r.max, track: r.track, laps: r.laps, state: r.state, host: r.host, mode: r.mode, locked: !!r.hash,
+  return { id: r.id, name: r.name, max: r.max, track: r.track, laps: r.laps, speed: r.speed, state: r.state, host: r.host, mode: r.mode, locked: !!r.hash,
     cup: r.cup ? { round: r.cup.round + 1, total: CUP_ORDER.length } : null,
     players: roomPlayers(r).map(p => ({ id: p.id, name: p.name, spec: p.spec, ready: p.ready, away: !p.ws, ping: Math.round(p.rtt || 0) })) };
 }
 const pushRoom = r => broadcast(r, { t: 'room', room: roomView(r) });
-const listView = () => [...rooms.values()].map(r => ({ id: r.id, name: r.name, players: r.order.length, max: r.max, track: r.track, laps: r.laps, mode: r.mode, state: r.cup ? 'racing' : r.state, locked: !!r.hash }));
+const listView = () => [...rooms.values()].map(r => ({ id: r.id, name: r.name, players: r.order.length, max: r.max, track: r.track, laps: r.laps, speed: r.speed, mode: r.mode, state: r.cup ? 'racing' : r.state, locked: !!r.hash }));
 
 // ---------------------------------------------------------------- salas
 function leaveRoom(p, reason) {
@@ -133,9 +136,9 @@ function startRace(r) {
   const ids = r.order.slice();
   for (let i = ids.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }   // grid sorteado
   const grid = ids.map((id, slot) => ({ id, slot, name: players.get(id).name, spec: players.get(id).spec }));
-  r.race = { id: r.raceN, ids, grid, track, laps: r.laps, cup, loaded: new Set(), finish: new Map(), prog: new Map(), left: new Set(), startAt: 0, firstFinish: 0, timer: null };
+  r.race = { id: r.raceN, ids, grid, track, laps: r.laps, speed: r.speed, cup, loaded: new Set(), finish: new Map(), prog: new Map(), left: new Set(), startAt: 0, firstFinish: 0, timer: null };
   ids.forEach(id => { players.get(id).last = null; });
-  broadcast(r, { t: 'prepare', raceId: r.raceN, track, laps: r.laps, grid, cup });
+  broadcast(r, { t: 'prepare', raceId: r.raceN, track, laps: r.laps, speed: r.speed, grid, cup });
   r.race.timer = setTimeout(() => go(r), LOAD_TIMEOUT_MS);                 // quem não carregar a tempo larga atrasado
   pushRoom(r);
 }
@@ -206,7 +209,7 @@ function onJson(p, m) {
       // senha é opcional: sem senha = sala pública (entra direto pela lista)
       if (pass && (pass.length < 3 || pass.length > 32)) return send(p, { t: 'error', code: 'pass', msg: 'A senha precisa ter de 3 a 32 caracteres (ou deixe em branco).' });
       const salt = pass ? crypto.randomBytes(16) : null, r2 = { id: newRoomId(), name, salt, hash: pass ? hashPass(pass, salt) : null, max: Math.max(2, Math.min(MAX_PLAYERS, m.max | 0 || MAX_PLAYERS)),
-        track: Math.max(0, Math.min(TRACK_COUNT - 1, m.track | 0)), laps: Math.max(1, Math.min(5, m.laps | 0 || 3)), mode: m.mode === 'cup' ? 'cup' : 'single', cup: null, order: [], host: p.id, state: 'lobby', race: null };
+        track: Math.max(0, Math.min(TRACK_COUNT - 1, m.track | 0)), laps: Math.max(1, Math.min(5, m.laps | 0 || 3)), speed: speedOf(m.speed), mode: m.mode === 'cup' ? 'cup' : 'single', cup: null, order: [], host: p.id, state: 'lobby', race: null };
       rooms.set(r2.id, r2); joinRoom(p, r2); return; }
     case 'join': {
       const r2 = rooms.get(String(m.id || '').toUpperCase().trim());
@@ -225,7 +228,7 @@ function onJson(p, m) {
       attempts.delete(key); joinRoom(p, r2); return; }
     case 'leave': leaveRoom(p); send(p, { t: 'rooms', rooms: listView() }); return;
     case 'ready': if (r && r.state === 'lobby') { p.ready = !!m.v; pushRoom(r); } return;
-    case 'settings': if (r && r.host === p.id && r.state === 'lobby') { if (m.track !== undefined) r.track = Math.max(0, Math.min(TRACK_COUNT - 1, m.track | 0)); if (m.laps !== undefined) r.laps = Math.max(1, Math.min(5, m.laps | 0)); if (m.mode !== undefined) r.mode = m.mode === 'cup' ? 'cup' : 'single'; pushRoom(r); } return;
+    case 'settings': if (r && r.host === p.id && r.state === 'lobby') { if (m.track !== undefined) r.track = Math.max(0, Math.min(TRACK_COUNT - 1, m.track | 0)); if (m.laps !== undefined) r.laps = Math.max(1, Math.min(5, m.laps | 0)); if (m.speed !== undefined) r.speed = speedOf(m.speed); if (m.mode !== undefined) r.mode = m.mode === 'cup' ? 'cup' : 'single'; pushRoom(r); } return;
     case 'kick': if (r && r.host === p.id && m.id !== p.id) { const k = players.get(m.id); if (k && k.room === r.id) { leaveRoom(k, 'removido pelo anfitrião'); send(k, { t: 'kicked' }); } } return;
     case 'start': {
       if (!r || r.host !== p.id || r.state !== 'lobby') return;
@@ -287,7 +290,7 @@ function onBinary(p, buf) {
 // instante da largada no relógio do servidor, quem já chegou e o último estado do próprio kart
 function resumeView(r, p) {
   const R = r.race; if (!R || (r.state !== 'loading' && r.state !== 'racing')) return null;
-  return { t: 'resume', raceId: R.id, state: r.state, track: R.track, laps: R.laps, cup: R.cup, startAt: R.startAt, serverTime: now(),
+  return { t: 'resume', raceId: R.id, state: r.state, track: R.track, laps: R.laps, speed: R.speed, cup: R.cup, startAt: R.startAt, serverTime: now(),
     grid: R.grid.filter(g => g.id === p.id || (!R.left.has(g.id) && players.get(g.id) && players.get(g.id).room === r.id)),
     finished: [...R.finish], me: p.last && p.last.raceId === R.id ? p.last : null };
 }

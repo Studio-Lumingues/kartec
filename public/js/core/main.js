@@ -253,8 +253,11 @@
   //   Com o ganho G = 203 - velocidade normal: 1ª seção = normal + 28% de G, 2ª = normal + 61% de G, 3ª = 203.
   const BOOST = { SECTION: 0.9, TOP_KMH: 203, SHARE: [0, 0.28, 0.61, 1], DUR: [0, 0.8, 1.3, 1.9], ZOOM: [1, 1.15, 1.32, 1] };   // ZOOM: câmera mais perto a cada seção cheia (1ª = 15%, 2ª = 32%; a 3ª volta ao normal)
   const kmhK = () => CFG.PHYS.KMH || CFG.KMH || 3.6;                    // km/h por m/s (config.js: PHYS.KMH = 2.6)
+  // classes de velocidade (config.js): 203 km/h é o turbo cheio do KARTEC!; nas outras classes o turbo cheio fica na mesma
+  // proporção da máxima (1,5x), em km/h de verdade (Calmo: ~120 km/h)
+  const boostTop = () => { const B = CFG.PHYS.BASE || CFG.PHYS, ref = (B.MAX || 52) * (B.KMH || 2.6); return Math.max(CFG.PHYS.MAX, CFG.PHYS.MAX * BOOST.TOP_KMH / ref); };
   const boostTarget = n => {                                            // alvo de velocidade (unidades do jogo) com n seções
-    const base = CFG.PHYS.MAX, top = Math.max(base, BOOST.TOP_KMH / kmhK());
+    const base = CFG.PHYS.MAX, top = boostTop();
     return base + (top - base) * BOOST.SHARE[Math.max(0, Math.min(3, n | 0))];
   };
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); console.warn('contexto WebGL perdido — aguardando restauração'); });
@@ -462,7 +465,7 @@
 
   const Game = window.Game = {
     state: 'boot', scene: null, track: null, player: null, bot: null, ai: null, race: null,
-    spec: null, trackIdx: 0, mode: 'cup', diff: 'normal', cup: null,
+    spec: null, trackIdx: 0, mode: 'cup', diff: 'normal', speedCls: 'regular', cup: null,
     cam: { ang: 0, zoom: 1, yaw: 0, pitch: 0, drag: false, shake: 0 },
 
     // monta o mundo da pista (descarta o anterior)
@@ -471,6 +474,8 @@
       if (!CFG.TRACKS[trackIdx]) { console.warn('[pista] índice ' + trackIdx + ' não existe mais; usando a pista 0'); trackIdx = 0; this.curTrack = 0; }
       this.dispose();
       const def = CFG.TRACKS[trackIdx], scene = this.scene = new THREE.Scene();
+      // classe de velocidade da corrida (Calmo, Regular, Veloz, KARTEC!): refaz a física antes de criar karts, bots e itens
+      { const cls = CFG.setSpeedClass(this.speedCls); console.info('[velocidade] ' + cls.label + ' (' + Math.round(CFG.PHYS.MAX * CFG.PHYS.KMH) + ' km/h)'); }
       Env.build(scene, def);
       const root = new THREE.Group(); scene.add(root);
       // visual cartum: dentro de Toon.during os materiais da pista viram toon (pisos ficam Lambert, mais leve)
@@ -636,7 +641,7 @@
       this.state = 'garage'; UI.screen('garage'); Showroom.setRig('garage'); Garage.enter();
     },
     newGame() {
-      this.mode = UI.mode; this.diff = UI.diff; this.trackIdx = UI.trackIdx; CFG.LAPS = UI.laps;
+      this.mode = UI.mode; this.diff = UI.diff; this.speedCls = UI.speedCls || CFG.SPEED_DEFAULT; this.trackIdx = UI.trackIdx; CFG.LAPS = UI.laps;
       if (this.mode === 'cup' && CFG.CUP_ENABLED !== true) this.mode = 'single';   // Copa Kartec: "Em breve" (desativada)
       this.spec = Object.assign({}, Custom.spec); this.botSpec = null;
       UI.transition(() => {
@@ -1016,7 +1021,7 @@
     onlineTag() { const c = this.online && this.online.cup; return 'Online · ' + (c ? 'Copa ' + c.round + '/' + c.total + ' · ' : '') + (Net.room ? Net.room.name : ''); },
     onlinePrepare(prep) {
       this.online = { raceId: prep.raceId, startAt: 0, acc: 0, hitAt: {}, sentAt: {}, cup: prep.cup || null }; UI.stopRoundCountdown(); this.paused = false;
-      this.mode = 'online'; this.cup = null; this.trackIdx = prep.track; CFG.LAPS = prep.laps; this.spec = Object.assign({}, Custom.spec);
+      this.mode = 'online'; this.cup = null; this.trackIdx = prep.track; CFG.LAPS = prep.laps; this.speedCls = prep.speed || 'kartec'; this.spec = Object.assign({}, Custom.spec);   // servidor antigo (sem classe): velocidade clássica
       UI.transition(() => {
         Podium.stop(); this.curTrack = prep.track; this.load(prep.track, { online: prep.grid });
         UI.screen('race'); this.state = 'waiting'; this.cd = { t: 0, step: 0, early: false };
@@ -1045,7 +1050,7 @@
     // largada do servidor e o kart no último ponto que o servidor recebeu (mesma volta, mesma posição na pista)
     onlineResume(m) {
       this.online = { raceId: m.raceId, startAt: m.startAt, acc: 0, hitAt: {}, sentAt: {}, cup: m.cup || null }; this.paused = false;
-      this.mode = 'online'; this.cup = null; this.trackIdx = m.track; CFG.LAPS = m.laps; this.spec = Object.assign({}, Custom.spec);
+      this.mode = 'online'; this.cup = null; this.trackIdx = m.track; CFG.LAPS = m.laps; this.speedCls = m.speed || 'kartec'; this.spec = Object.assign({}, Custom.spec);
       Net.resetRace(m.startAt, m.raceId);
       UI.transition(() => {
         Podium.stop(); this.curTrack = m.track; this.load(m.track, { online: m.grid });
@@ -1133,7 +1138,7 @@
     // vácuo: colado atrás de qualquer kart por ~1 s = empurrão (vale para todos os 8)
     slipstream(dt, a) {
       const s = a.draftS, isPlayer = a === this.player; s.cool -= dt;
-      if (s.cool > 0 || a.speed < 25 * (CFG.SPEED_MULT || 1) || a.air) { s.t = Math.max(0, s.t - dt * 2); return; }
+      if (s.cool > 0 || a.speed < CFG.PHYS.MAX * 0.48 || a.air) { s.t = Math.max(0, s.t - dt * 2); return; }
       const sa = Math.sin(a.ang), ca = Math.cos(a.ang); let behind = false;
       for (const b of this.karts) { if (b === a) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, fwd = dx * sa + dz * ca;
         if (fwd > 4 && fwd < 18 && Math.abs(dx * ca - dz * sa) < 2.6) { behind = true; break; } }
@@ -1443,7 +1448,7 @@
       if (Cine.on || Cine.k > 0.5) return;   // largada com barras de cinema: HUD escondido
       if (st === 'finish' && P.finished) return;   // chegada: sem velocímetro (só o placar)
       const inp = this.inP || {}, old = Speedo3D.readOld && Speedo3D.readOld();
-      const fill = Math.abs(P.speed) * kmhK() / BOOST.TOP_KMH;                 // o arco vai de 0 a 203 km/h (turbo completo)
+      const fill = Math.abs(P.speed) / boostTop();                              // o arco vai de 0 ao turbo completo da classe (203 km/h no KARTEC!)
       const kmh = old ? old.speed : Math.abs(P.speed) * kmhK();
       // curva pela rotação real do kart (ângulo crescente = virando para a esquerda na tela)
       const dt = Math.min(0.1, this.rawDt || 1 / 60);
@@ -1458,7 +1463,7 @@
           airborne: !!P.air, offroad: !!(P.offroad || P.onGrass)
         });
         speedo3d.render();
-        if (boostBar) { const B = this.boost || {}; boostBar.update(dt, { charge: B.charge || 0, show: !!B.holding, dir: B.dir || 1, steer: B.yaw || 0, speed: Math.abs(this.player.speed) * kmhK() / BOOST.TOP_KMH, air: !!this.player.air, offroad: !!(this.player.offroad || this.player.onGrass), boost: this.player.boostT > 0 }); this.placeBoostBar(); boostBar.invalidate && boostBar.invalidate(); boostBar.render(); }
+        if (boostBar) { const B = this.boost || {}; boostBar.update(dt, { charge: B.charge || 0, show: !!B.holding, dir: B.dir || 1, steer: B.yaw || 0, speed: Math.abs(this.player.speed) / boostTop(), air: !!this.player.air, offroad: !!(this.player.offroad || this.player.onGrass), boost: this.player.boostT > 0 }); this.placeBoostBar(); boostBar.invalidate && boostBar.invalidate(); boostBar.render(); }
       } catch (e) { if (!this._spErr) { this._spErr = true; console.error('[velocímetro 3D]', e); } }
     }
   };

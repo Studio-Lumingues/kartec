@@ -100,7 +100,11 @@
       for (const z of zones) {
         const bx = z.box; if (p.x < bx[0] || p.x > bx[1] || p.z < bx[2] || p.z > bx[3]) continue;
         let best = 1e18, bi = -1;
-        const scan = (lo, hi, st) => { for (let i = Math.max(z.a0, lo); i <= Math.min(z.b0, hi); i += st) { const s = S[((i % N) + N) % N], dx = s.x - p.x, dz = s.z - p.z, q = dx * dx + dz * dz; if (q < best) { best = q; bi = i; } } };
+        // com altura (p.y): pula os nós cujo asfalto está muito acima ou abaixo do ponto. Onde a pista passa por cima dela
+        // mesma (Espiral do Dragão), quem está embaixo não pega o giro do trecho de cima, e vice-versa
+        const yy = typeof p.y === 'number' ? p.y : null;
+        const scan = (lo, hi, st) => { for (let i = Math.max(z.a0, lo); i <= Math.min(z.b0, hi); i += st) { const j = ((i % N) + N) % N, s = S[j], dx = s.x - p.x, dz = s.z - p.z, q = dx * dx + dz * dz;
+          if (q < best && (yy === null || (yy > tr.roadBase + hAt(j) - 7 && yy < tr.roadBase + hAt(j) + 16))) { best = q; bi = i; } } };
         const h = hint == null ? -1 : (() => { for (const c of [hint, hint - N, hint + N]) if (c >= z.a0 - 30 && c <= z.b0 + 30) return c; return -1; })();
         if (h >= 0) scan(h - 14, h + 14, 1); else { scan(z.a0, z.b0, 3); const c = bi; scan(c - 3, c + 3, 1); }
         if (bi < 0 || best > LAT * LAT * 4) continue;

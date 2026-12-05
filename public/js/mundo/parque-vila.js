@@ -122,7 +122,7 @@
       const models = [mk(9, 7, 3.6, false, ROOF), mk(8, 7, 3.4, true, ROOF2), mk(11, 7.5, 3.8, false, 0x6b4a3a), mk(7.5, 6.5, 3.4, true, ROOF)];
       const lists = models.map(() => []);
       // fileiras de casas de frente para a pista, em ruas paralelas a ela
-      const rows = [[0, 60, 1, 52], [0, 60, 1, 70], [458, 543, 1, 48], [458, 543, 1, 66], [679, 731, 1, 50], [787, 847, -1, 48], [787, 847, -1, 66], [186, 237, 1, 60], [312, 365, -1, 70]];
+      const rows = [[0, 60, 1, 52], [0, 60, 1, 70], [468, 553, 1, 48], [468, 553, 1, 66], [859, 908, 1, 50], [964, 1024, -1, 48], [964, 1024, -1, 66], [186, 237, 1, 60], [312, 365, -1, 70]];
       rows.forEach(([a, b, sd, dd], ri) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (rnd() < 0.2) continue; const v = Math.floor(rnd() * models.length), md = models[v], r = Math.max(md.w, md.d) * 0.62;
         const p = side(k, sd * (W + dd + (rnd() - 0.5) * 3), 0); if (distTrack(p.x, p.z) < W + CB + 14 || !isFree(p.x, p.z, r) || inCutArea(p.x, p.z)) continue;
         lists[v].push({ x: p.x, z: p.z, ry: faceTrack(p, k) }); houses.push({ x: p.x, z: p.z, ry: faceTrack(p, k), md }); reserve(p.x, p.z, r); tr.obstacles.push({ x: p.x, z: p.z, r: r * 0.8 }); } });

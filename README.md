@@ -196,6 +196,14 @@ Antes de cada corrida você escolhe as regras:
 
 - 🗺️ **Pista** — onde vai ser a disputa.
 - 🏆 **Modo** — **Corrida única** (uma pista, sem pressa). A **Copa Kartec** chega em breve!
+- 🏎️ **Velocidade** — a classe da corrida (vale para você, para os rivais, para os itens e para o turbo):
+
+| 🍃 Calmo | 🙂 Regular | ⚡ Veloz | 🔥 KARTEC! |
+|:---:|:---:|:---:|:---:|
+| 80 km/h | 100 km/h | 118 km/h | 135 km/h |
+| Drift tranquilo | Para aprender | Ritmo forte | A clássica do jogo |
+
+  Nas classes mais calmas dá tempo de fazer cada drift com calma; o **KARTEC!** é a velocidade de sempre do Super Kartec. O jogo lembra a última classe escolhida.
 - 🔁 **Voltas** — de **1 a 5**.
 - 🤖 **Rival** — a dificuldade dos adversários:
 
@@ -254,26 +262,28 @@ Antes de cada corrida você escolhe as regras:
 <div align="center">
 <img src="docs/manual/parque-sakura-ponte.jpg" alt="Parque Sakura: ponte do lago de carpas" width="90%">
 
-<i>Parque temático com cerejeiras, pagodes, castelo, templo, portais torii, lanternas de papel e roda-gigante, em tons quentes de fim de tarde.</i>
+<i>Parque temático com cerejeiras, pagodes, castelo, templo, portais torii, lanternas de papel e roda-gigante, em tons quentes de fim de tarde. Lá no horizonte, montanhas com um vulcão nevado, uma cidade nas colinas e uma mata de cerejeiras (à noite as luzes da cidade acendem).</i>
 </div>
 
 <br>
 
-- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). A pista **inclina aos poucos**: no primeiro hover vira uma **curva compensada** de 45° (a borda de fora sobe, estilo velódromo) e na **Muralha do Dragão** vira um **wallride**: na reta longa a pista sobe pelo lado direito até virar uma **parede de 72°**, segura um bom trecho e desce antes da curva. Na parede a câmera gira só parte do caminho, então a pista fica um pouco inclinada na tela e dá para ver que você está de lado. O kart e a câmera seguem a pista sem puxão, e a inclinação ajuda a fazer a curva: é só seguir o que aparece na tela.
-- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150°, inclinada, numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto. A Muralha do Dragão fica num elevado de 9 m e a crista da parede passa dos 50 m.
-- 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. Na Muralha do Dragão, as **setas douradas** pintadas na parede têm uma luz que corre para a frente e piscam quando você passa.
-- 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um **dragão de jade gigante** fica deitado na crista da Muralha do Dragão, ondulando; na saída o pescoço dele desce por cima da pista e você passa por baixo da cabeça (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
+- 🛸 **Trechos de hover:** nos trechos com linhas de luz o kart vira hover (as rodas deitam e brilham). A pista **inclina aos poucos**: no primeiro hover vira uma **curva compensada** de 45° (a borda de fora sobe, estilo velódromo) e na **Espiral do Dragão** inclina 24° para dentro durante uma volta inteira. O kart e a câmera seguem a pista sem puxão, e a inclinação ajuda a fazer a curva: é só seguir o que aparece na tela.
+- ⛰️ **Subida do dragão:** o primeiro hover é uma curva enorme de 150°, inclinada, numa **subida exponencial** (cada vez mais íngreme) até **40 m**, e depois desce numa reta longa. Flutuando, a subida pesa menos que no asfalto.
+- 🌀 **Espiral do Dragão:** no fim da reta a pista entra numa **volta inteira** para a esquerda em volta da **Torre do Dragão**, subindo macio até **26 m**, e passa **por cima da própria reta de entrada** (quem vem atrás passa por baixo de você). A curva aperta e abre aos poucos, a inclinação entra e sai devagar e a descida da saída é longa: tudo sem tranco.
+- 🐉 **Portais do Dragão:** no primeiro hover, passe por dentro dos arcos com a pérola dourada: o arco acende, você ganha um **empurrão de turbo** e sobe um fogo de artifício em cima do portal. 
+- 🎆 **Dragões e fogos:** dragões de festival voam por cima da curva grande e um **dragão de jade gigante** fica enrolado na **Torre do Dragão** (um pagode de 7 andares no meio da espiral), subindo e descendo em volta dela, com uma pérola dourada no topo (à noite eles brilham). Há **balões-lanterna** gigantes nos hovers, lanternas do céu subindo e **fogos de artifício** a cada volta, mais na última volta e uma chuva de fogos na chegada.
 - 🌕 **Noite de festival:** a corrida começa no pôr do sol e a noite dura mais. À noite o céu fica índigo e violeta, o horizonte ganha uma névoa âmbar de cidade iluminada, uma **lua cheia grande e alaranjada** aparece baixa no céu e a imagem fica mais colorida: lanternas, **letreiros de neon** dos prédios e fogos brilham mais, e cada estouro de fogos **ilumina a pista com a cor dele**. (Com os efeitos no modo simples, o brilho extra fica desligado.)
 - 🏆 **Pódio do festival:** terminando no Parque Sakura, a premiação é num palco de festival japonês com torii, cerejeiras, lanternas, um dragão por cima do palco e fogos.
-- 🏮 **Clima de festival:** alguns cordões de lanternas na reta da largada e na rua das barraquinhas, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
+- 🏮 **Clima de festival:** um cordão de lanternas atravessando a reta da largada, alguns na rua das barraquinhas, bandeiras nobori, koinobori balançando ao vento, barraquinhas, guarda-sóis de papel e pétalas de cerejeira caindo.
+- 🌸 **Cerejeiras:** troncos curvos com galhos e copas redondas em nuvens de flores, em três formas diferentes.
 - 🏯 **Cidade em volta do parque:** **castelo** com fosso no meio do circuito, **templo** com portão, sino e caminho de lanternas, **vila** de casinhas japonesas e **prédios** com janelas que acendem à noite, **floresta de bambu** (uma reta inteira vira corredor de bambu) e **garças** voando.
 - 💥 **Batida que dá turbo:** no hover, bater em outro kart ou nos **pilares dourados** da pista dá um turbo na hora (e uma girada).
 - 🤫 **Dois atalhos difíceis:** duas **rampas** na beira da pista lançam o kart para a **ponte vermelha do lago de carpas** e para a **passarela do jardim zen**. Para pousar, chegue **reto e no embalo** (quase na velocidade máxima). Pulo fraco cai na água ou na areia!
 
 <div align="center">
-<img src="docs/manual/parque-sakura-muralha.jpg" alt="Muralha do Dragão" width="70%">
+<img src="docs/manual/parque-sakura-espiral.jpg" alt="Espiral do Dragão" width="70%">
 
-<sub><i>Andando na parede da Muralha do Dragão, com o dragão de jade deitado na crista.</i></sub>
+<sub><i>A Espiral do Dragão: a pista dá a volta inteira na Torre do Dragão, com o dragão de jade enrolado nela.</i></sub>
 </div>
 
 > [!NOTE]
@@ -481,7 +491,7 @@ Corra com seus amigos, cada um no seu computador!
 | Passo | |
 |:---:|:---|
 | **1** | No menu, clique em **🌐 Online** e escolha seu nome de piloto |
-| **2** | **Criar sala:** dê um nome, escolha a pista, as voltas e quantos jogadores (2 a 8). A senha é opcional! |
+| **2** | **Criar sala:** dê um nome, escolha a pista, a velocidade, as voltas e quantos jogadores (2 a 8). A senha é opcional! No lobby, quem criou a sala ainda pode trocar a velocidade |
 | **3** | Seus amigos clicam em **Entrar numa sala** e procuram a sala pelo nome |
 | **4** | Todo mundo marca **Estou pronto** e quem criou a sala clica em **Iniciar corrida** 🏁 |
 
