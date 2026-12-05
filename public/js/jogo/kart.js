@@ -626,7 +626,7 @@
       const spF = Math.max(-1, Math.min(1, this.speed / 10));
       // no drift o rumo segue o arco e o bico vai para dentro com inércia (física de verdade, não animação)
       if (this.drifting) Drift.physics(this, dt, { steer, turn, spF, air: this.air, corner: tr.cornerAt ? tr.cornerAt(this.idx) : 1, grip, off: off && !dirt });
-      else { if (this.air) turn *= 0.35; this.ang += turn * dt * spF; }   // pouco controle no ar
+      else { if (this.air) turn *= 0.35; Drift.Grip.turn(this, turn * dt * spF, grip); }   // pouco controle no ar
       // pista girada (parede / saca-rolha, warp.js): a parte da curva que a inclinação esconde é feita pela própria pista
       // (como numa curva compensada). Assim o volante só precisa seguir a curva que aparece na tela.
       if (tr.warp) { const bt = tr.warp.bankTurn(this.idx + this.frac); if (bt) { const d = bt * this.speed * dt; this.ang += d; this.mvAng += d; } }

@@ -14,7 +14,7 @@
     { at: 'auto', title: 'Drift novo: derrapagem de verdade e turbo em 3 níveis', items: [
       'O drift agora é físico: o kart derrapa de verdade, com a traseira soltando e o bico apontando para dentro da curva enquanto ele desliza pelo arco. O direcional controla o ângulo: para dentro derrapa mais de lado, para fora endireita',
       'Entrada com pulinho e transferência de peso: a carroceria joga para fora, a traseira dá um tranco e assenta, e a aderência vai caindo aos poucos (sem mudança brusca de direção ou de velocidade)',
-      'Saída suave: ao soltar, os pneus recuperam a aderência aos poucos e o kart endireita sem estalo, fechando um pouco a curva para onde o bico apontava',
+      'Saída suave: ao soltar, os pneus recuperam a aderência aos poucos e o kart endireita sem estalo, fechando um pouco a curva para onde o bico apontava. O volante responde com força total desde o primeiro instante (dá para emendar o S seguinte)',
       'Turbo em 3 níveis: faísca azul = Mini-Turbo, laranja = Super Mini-Turbo (mais forte e mais longo) e roxa = Ultra Mini-Turbo, que leva até a velocidade máxima do turbo',
       'A carga depende de como você derrapa: segurar para dentro carrega mais rápido, para fora mais devagar, ziguezaguear no direcional atrasa e só curva de verdade carrega',
       'As faíscas, os raios e a chama nas rodas mudam de cor aos poucos conforme a carga sobe, e cada nível tem o seu som e o seu estouro de luz. O chiado dos pneus fica mais agudo com a carga',

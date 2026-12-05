@@ -79,8 +79,11 @@
     },
     // 0 = aderência cheia, 1 = o mínimo do drift
     loss(k) { const c = D(); return clamp((1 - (k.dGrip == null ? 1 : k.dGrip)) / (1 - c.GRIP_MIN), 0, 1); },
+    // fora do drift o volante gira o bico. Na recuperação (aderência < 1) ele gira o rumo junto: o volante não perde
+    // força depois de soltar (antes a "pegada" puxava de volta metade de cada virada e o kart saía reto nos S).
+    turn(k, d, surf) { k.ang += d; if ((k.dGrip == null ? 1 : k.dGrip) < 1) k.mvAng += d * Math.min(1, surf); },
     // fora do drift: o rumo segue o bico (aderência normal x piso x recuperação). Logo depois de um drift o bico também
-    // volta para o rumo (a traseira "pega" de novo): a saída fecha um pouco a curva, sem estalo.
+    // volta para o rumo (a traseira "pega" de novo): só a derrapagem que sobrou se desfaz, fechando um pouco a curva, sem estalo.
     align(k, dt, surf) {
       const dA = wrapA(k.ang - k.mvAng), g = k.dGrip == null ? 1 : k.dGrip;
       if (g >= 1 && surf >= 0.99 && Math.abs(dA) <= 0.08) { k.mvAng = k.ang; return; }
