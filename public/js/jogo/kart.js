@@ -627,8 +627,9 @@
       }
       let turn = steer * steerK * P.TURN * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / P.MAX)) * (1 - 0.45 * (this.wheelT || 0));
       if (this.drifting) {
-        // drift = arco de raio definido (dentro ~40 m, neutro ~64 m, fora ~120 m: CFG.PHYS.DRIFT_R_*)
-        this.driftSteer += (steer - this.driftSteer) * Math.min(1, 7 * dt);
+        // drift = arco de raio definido (dentro ~46 m, neutro ~70 m, fora ~125 m: CFG.PHYS.DRIFT_R_*), limitado pelo giro
+        // máximo da classe (DRIFT_TURN_MAX): em velocidade de corrida o arco para dentro fica em ~56 m (Calmo) a ~62 m (KARTEC!)
+        this.driftSteer += (steer - this.driftSteer) * Math.min(1, (P.DRIFT_STEER || 7) * dt);
         const rel = this.driftSteer * this.driftDir;
         const Rd = rel >= 0 ? P.DRIFT_R_MID - rel * (P.DRIFT_R_MID - P.DRIFT_R_IN) : P.DRIFT_R_MID - rel * (P.DRIFT_R_OUT - P.DRIFT_R_MID);
         // entrada suave: nos primeiros 0,2 s o giro passa do giro normal para o arco do drift (sem "tranco" no volante)

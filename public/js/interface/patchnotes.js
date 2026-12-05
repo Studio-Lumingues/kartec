@@ -11,7 +11,12 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Classes de velocidade, Espiral do Dragão e horizonte com vida', items: [
+    { at: 'auto', title: 'Drift menos fechado', items: [
+      'Segurando para dentro, o arco do drift ficou mais aberto: no Calmo e no Regular ele fechava demais e virava bem mais que o volante normal',
+      'O arco do drift agora é parecido em todas as classes de velocidade (cerca de 55 m no Calmo e 60 m no KARTEC!), e o KARTEC! ficou só um pouquinho mais aberto',
+      'O direcional muda o arco com mais calma durante o drift: dá para corrigir sem o kart dar um tranco para dentro'
+    ] },
+    { at: '2026-12-05T15:30:09-03:00', title: 'Classes de velocidade, Espiral do Dragão e horizonte com vida', items: [
       'Classes de velocidade em Preparar corrida: Calmo (80 km/h), Regular (100), Veloz (118) e KARTEC! (135). Nas mais calmas dá tempo de fazer cada drift com calma; o KARTEC! é a velocidade clássica de sempre',
       'A classe vale para todo mundo: você, os rivais, o turbo, o foguete e o tijolo. O velocímetro mostra os km/h de verdade e o jogo lembra a última classe escolhida',
       'Online: quem cria a sala escolhe a velocidade (e pode trocar no lobby); a lista de salas mostra a classe de cada uma',
