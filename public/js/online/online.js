@@ -125,6 +125,7 @@
       $('onJoin').hidden = t !== 'join'; $('onCreate').hidden = t !== 'create'; this.error(''); if (t === 'join') this.refresh(); },
     async open() {
       UI.openModal('onlineModal'); this.error(''); this.selected = null; this.showPass(false); if (!$('onName').value) $('onName').value = 'Piloto ' + (100 + Math.floor(Math.random() * 900));
+      $('onRoomName').placeholder = 'Sala de ' + this.name();
       if (await this.ensure()) this.refresh();
     },
     async ensure() {
@@ -182,8 +183,8 @@
       if (!(await this.ensure())) return; Net.send({ t: 'name', name: this.name() }); Net.send({ t: 'spec', spec: Custom.spec }); Net.send({ t: 'join', id, password: pass });
     },
     async create() {
-      const name = ($('onRoomName').value || '').trim(), pass = $('onRoomPass').value || '';
-      if (!name) return this.error('Dê um nome para a sala.');
+      // sem nome: "Sala de <seu nome>" (quem joga só no controle cria a sala sem precisar digitar)
+      const name = (($('onRoomName').value || '').trim() || ('Sala de ' + this.name())).slice(0, 24), pass = $('onRoomPass').value || '';
       if (pass && pass.length < 3) return this.error('A senha precisa ter pelo menos 3 caracteres (ou deixe em branco para sala pública).');
       if (!(await this.ensure())) return; Net.send({ t: 'name', name: this.name() }); Net.send({ t: 'spec', spec: Custom.spec });
       Net.send({ t: 'create', name, password: pass, mode: CFG.CUP_ENABLED === true ? $('onMode').value : 'single', max: +$('onMax').value, track: +$('onTrack').value, laps: +$('onLaps').value, speed: $('onSpeed').value });

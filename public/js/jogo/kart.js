@@ -484,9 +484,10 @@
   };
   window.Fx = Fx;
 
-  // ---------- entrada do jogador: teclado e botões de toque ----------
+  // ---------- entrada do jogador: teclado, botões de toque e controle (gamepad.js preenche Input.pad) ----------
   const Input = {
     keys: {},
+    pad: { up: false, down: false, steer: 0, drift: false, wheelie: false, look: false },   // controle: steer analógico (-1..1, + = esquerda)
     map: { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift',
       ControlLeft: 'wheelie', ControlRight: 'wheelie',   // Ctrl: dar grau com a moto (a tecla E agora usa o item: items.js)
       KeyC: 'look' },                                                     // C (segurando): olhar para trás
@@ -500,7 +501,10 @@
         ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { this.keys[k] = false; }));
       });
     },
-    read() { const k = this.keys; return { up: !!k.up, down: !!k.down, steer: (k.left ? 1 : 0) - (k.right ? 1 : 0), drift: !!k.drift, wheelie: !!k.wheelie }; }
+    on(n) { return !!(this.keys[n] || this.pad[n]); },   // botão segurado no teclado, no toque ou no controle
+    // teclado e controle juntos: a direção do teclado vale quando apertada; senão, a do analógico/direcional do controle
+    read() { const k = this.keys, p = this.pad, ks = (k.left ? 1 : 0) - (k.right ? 1 : 0);
+      return { up: !!(k.up || p.up), down: !!(k.down || p.down), steer: ks || p.steer || 0, drift: !!(k.drift || p.drift), wheelie: !!(k.wheelie || p.wheelie) }; }
   };
   window.Input = Input;
 
@@ -627,10 +631,14 @@
       }
       let turn = steer * steerK * P.TURN * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / P.MAX)) * (1 - 0.45 * (this.wheelT || 0));
       if (this.drifting) {
-        // drift = arco de raio definido (dentro ~40 m, neutro ~64 m, fora ~120 m: CFG.PHYS.DRIFT_R_*)
-        this.driftSteer += (steer - this.driftSteer) * Math.min(1, 7 * dt);
+        // drift = arco de raio definido (dentro ~46 m, neutro ~70 m, fora ~260 m: CFG.PHYS.DRIFT_R_*), limitado pelo giro
+        // máximo da classe (DRIFT_TURN_MAX): em velocidade de corrida o arco para dentro fica em ~56 m (Calmo) a ~62 m (KARTEC!).
+        // Abrir (direcional contrário) responde mais rápido que fechar: é a correção quando o drift vai fechar demais.
+        const opening = (steer - this.driftSteer) * this.driftDir < 0;
+        this.driftSteer += (steer - this.driftSteer) * Math.min(1, ((opening ? P.DRIFT_STEER_OUT : P.DRIFT_STEER) || 7) * dt);
         const rel = this.driftSteer * this.driftDir;
-        const Rd = rel >= 0 ? P.DRIFT_R_MID - rel * (P.DRIFT_R_MID - P.DRIFT_R_IN) : P.DRIFT_R_MID - rel * (P.DRIFT_R_OUT - P.DRIFT_R_MID);
+        // para fora a conta é na curvatura (1/raio): meio direcional (analógico) abre metade da curva, não quase tudo
+        const Rd = rel >= 0 ? P.DRIFT_R_MID - rel * (P.DRIFT_R_MID - P.DRIFT_R_IN) : 1 / (1 / P.DRIFT_R_MID + rel * (1 / P.DRIFT_R_MID - 1 / P.DRIFT_R_OUT));
         // entrada suave: nos primeiros 0,2 s o giro passa do giro normal para o arco do drift (sem "tranco" no volante)
         const din = Math.min(1, this.driftT / 0.2), dinS = din * din * (3 - 2 * din);
         turn += (this.driftDir * Math.min(P.DRIFT_TURN_MAX || 1.5, Math.abs(this.speed) / Rd) - turn) * dinS;

@@ -1443,3 +1443,40 @@ body:has(> .modal:not([hidden])) #menu .utilDock { opacity: 0; pointer-events: n
   .recScale { gap: 4px; } .recScale li span { font-size: 10px; }
   .recSheet .recActions { grid-template-columns: 1fr; } .recSheet .recActions .cta { order: -1; }
 }
+
+/* ---------- controle (gamepad.js) ---------- */
+/* modo controle (body.padMode): dicas com os botões do controle no lugar das teclas e sem cursor do mouse */
+.padOnly { display: none; }
+body.padMode .padOnly { display: inline; }
+body.padMode, body.padMode * { cursor: none !important; }
+/* nomes dos botões: os de face redondos, nas cores do controle conectado (body[data-pad]); ombros, gatilhos e Start em pílula escura */
+kbd[data-b] { white-space: nowrap; text-shadow: none; }
+kbd[data-b="A"], kbd[data-b="B"], kbd[data-b="X"], kbd[data-b="Y"] { min-width: 0; width: 1.75em; height: 1.75em; padding: 0; border-radius: 50%; line-height: 1.75em; border-bottom: 0 !important; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); color: #fff !important; }
+kbd[data-b="A"] { background: #2fa84f !important; }
+kbd[data-b="B"] { background: #e5413a !important; }
+kbd[data-b="X"] { background: #2f7de1 !important; }
+kbd[data-b="Y"] { background: #e8b318 !important; color: #2a1d00 !important; }
+body[data-pad="ps"] kbd[data-b="A"] { background: #4d7ee8 !important; }
+body[data-pad="ps"] kbd[data-b="B"] { background: #e5484d !important; }
+body[data-pad="ps"] kbd[data-b="X"] { background: #d66bc4 !important; }
+body[data-pad="ps"] kbd[data-b="Y"] { background: #23a98c !important; color: #fff !important; }
+body[data-pad="nin"] :is(kbd[data-b="A"], kbd[data-b="B"], kbd[data-b="X"], kbd[data-b="Y"]) { background: #3b3e4c !important; color: #fff !important; }
+kbd:is([data-b="LB"], [data-b="RB"], [data-b="LT"], [data-b="RT"], [data-b="START"], [data-b="BACK"], [data-b="DPAD"], [data-b="UP"], [data-b="LS"], [data-b="RS"]) {
+  background: #2b2d3c !important; color: #fff !important; border-bottom: 2px solid #000417 !important; border-radius: 8px; padding: .05em .5em; }
+kbd:is([data-b="LT"], [data-b="RT"]) { border-radius: 9px 9px 13px 13px; }
+kbd:is([data-b="LS"], [data-b="RS"]) { min-width: 0; width: 1.75em; height: 1.75em; padding: 0; line-height: 1.6em; border-radius: 50%; }
+/* LB / RB presos nas pontas das abas; LT / RT embaixo das setas da garagem */
+[role="tablist"] > button { position: relative; }
+.tabKey { position: absolute; top: -11px; z-index: 2; margin: 0; font-size: 11px !important; pointer-events: none; }
+.tabKey.l { left: -9px; } .tabKey.r { right: -9px; }
+.gArrow .gKey { position: absolute; left: 50%; bottom: 3px; translate: -50% 0; margin: 0; font-size: 10px !important; line-height: 1.3; }   /* a seta tem overflow: hidden */
+/* Configurações › Controles: status, mapa dos botões */
+.padSec { margin-top: 16px; }
+.padStatus { margin: 4px 0 8px; padding: 8px 12px; border-radius: 12px; background: rgba(0, 4, 23, .06); font-size: 14px; font-weight: 700; }
+.padStatus.on { background: rgba(47, 168, 79, .16); }
+.padStatus small { font-weight: 700; opacity: .7; }
+.padMap { display: grid; gap: 5px; margin-top: 10px; }
+.padMap h5 { margin: 10px 0 2px; font: 800 12px var(--ui); letter-spacing: .6px; text-transform: uppercase; opacity: .6; }
+.padRow { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.padKeys { flex: none; display: inline-flex; gap: 4px; min-width: 92px; }
+.howPad kbd { font-size: .8em; }

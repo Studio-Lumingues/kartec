@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612051800">
+<link rel="stylesheet" href="style.css?v=202612052100">
 <style>
   /* abertura do estúdio: fundo preto, logo centralizada (aparece rápido, some em fade out) */
   #boot.studio { background: #000; z-index: 40; }
@@ -134,8 +134,8 @@
 <section id="intro">
   <div class="letterbox top"></div><div class="letterbox bottom"></div>
   <div id="introFlash"></div>
-  <p id="pressStart">Toque ou pressione <kbd>Enter</kbd></p>
-  <button id="btnSkip" class="skip" type="button">Pular <kbd>Esc</kbd></button>
+  <p id="pressStart">Toque ou pressione <kbd class="k">Enter</kbd><kbd class="p" data-b="A">A</kbd></p>
+  <button id="btnSkip" class="skip" type="button">Pular <kbd class="k">Esc</kbd><kbd class="p" data-b="B">B</kbd></button>
 </section>
 
 <!-- logo compartilhada: entra com impacto na abertura e desliza para o canto do menu -->
@@ -148,7 +148,7 @@
     <button id="btnPlay" class="modeTile mt-play" type="button">
       <span class="mtArt" aria-hidden="true"></span>
       <span class="mtText"><strong>Jogar</strong><small>Contra os rivais, agora</small></span>
-      <span class="mtGo" aria-hidden="true"><kbd class="k">Enter</kbd><kbd class="p">A</kbd></span>
+      <span class="mtGo" aria-hidden="true"><kbd class="k">Enter</kbd><kbd class="p" data-b="A">A</kbd></span>
     </button>
     <div class="modeRow">
       <button id="btnOnline" class="modeTile mt-online" type="button">
@@ -217,9 +217,9 @@
       </section>
     </div>
     <footer class="setupFoot">
-      <button class="ghost backBtn" type="button" data-close><kbd class="k">Esc</kbd><kbd class="p">B</kbd> Voltar</button>
-      <span class="footHint" aria-hidden="true"><kbd class="k">↑</kbd><kbd class="k">↓</kbd><kbd class="p">✛</kbd> Opção · <kbd class="k">←</kbd><kbd class="k">→</kbd> Trocar</span>
-      <button id="btnRace" class="cta" type="button">Correr <kbd class="k">Enter</kbd><kbd class="p">Start</kbd></button>
+      <button class="ghost backBtn" type="button" data-close><kbd class="k">Esc</kbd><kbd class="p" data-b="B">B</kbd> Voltar</button>
+      <span class="footHint" aria-hidden="true"><kbd class="k">↑</kbd><kbd class="k">↓</kbd><kbd class="p" data-b="DPAD">✚</kbd> Opção · <kbd class="k">←</kbd><kbd class="k">→</kbd> Trocar<span class="padOnly"> · <kbd class="p" data-b="LB">LB</kbd><kbd class="p" data-b="RB">RB</kbd> Pista</span></span>
+      <button id="btnRace" class="cta" type="button">Correr <kbd class="k">Enter</kbd><kbd class="p" data-b="START">Menu</kbd></button>
     </footer>
   </div>
 </div>
@@ -336,7 +336,7 @@
   <div class="sheet narrow pauseSheet">
     <h2 id="pauseTitle" class="sr">Pausa</h2>
     <nav class="pauseNav">
-      <button id="pauseResume" class="cta big" type="button">Continuar <kbd>Esc</kbd></button>
+      <button id="pauseResume" class="cta big" type="button">Continuar <kbd class="k">Esc</kbd><kbd class="p" data-b="B">B</kbd></button>
       <!-- ações principais: dois toques para confirmar (sem sair sem querer) -->
       <button id="pauseRestart" class="ghost pauseAct" type="button" data-label="Reiniciar corrida">Reiniciar corrida</button>
       <button id="pauseLeave" class="danger pauseAct" type="button" data-label="Sair da corrida">Sair da corrida</button>
@@ -383,9 +383,13 @@
       <p><b>Drift</b>: segure <b>Espaço</b> (ou <b>Shift</b>) <b>enquanto vira</b> com A/D ou <span class="ic" data-ic="left"></span><span class="ic" data-ic="right"></span>. Sem virar, o drift não liga. Para dentro fecha o arco, para fora abre. Solte com faísca azul ou laranja para ganhar o mini-turbo; logo depois de um mini-turbo a próxima carga demora mais.</p>
       <p><b>Largada turbo</b>: acelere logo depois do “1”. Antes do “2”, perde o impulso.</p>
       <p><b>Vácuo</b>: fique colado atrás do rival por um segundo e ganhe um empurrão.</p>
-      <p><b>Grau</b> (só na moto): segure <b>Ctrl</b> (ou <b>E</b>) numa reta. Empinada, a moto fica 6% mais rápida, mas vira menos e não derrapa.</p>
+      <p><b>Grau</b> (só na moto): segure <b>Ctrl</b> numa reta. Empinada, a moto fica 6% mais rápida, mas vira menos e não derrapa.</p>
+      <p><b>Itens</b>: passe pelas caixas e aperte <b>E</b> para usar o que pegou.</p>
       <p><b>Olhar para trás</b>: segure <b>C</b> para ver quem vem atrás.</p>
       <p><b>Plataformas coloridas</b> dão turbo. <b>R</b> reinicia · <b>Esc</b> pausa (reiniciar e sair ficam lá) · <b>N</b> avança 3 horas · <b>M</b> som</p>
+      <p class="howPad"><b>Controle</b>: <kbd class="pg" data-b="A">A</kbd><kbd class="pg" data-b="RT">RT</kbd> acelera · <kbd class="pg" data-b="B">B</kbd><kbd class="pg" data-b="LT">LT</kbd> freia · analógico vira ·
+        <kbd class="pg" data-b="RB">RB</kbd> drift · <kbd class="pg" data-b="LB">LB</kbd><kbd class="pg" data-b="X">X</kbd> item · <kbd class="pg" data-b="Y">Y</kbd> olha para trás · <kbd class="pg" data-b="UP">↑</kbd> grau ·
+        <kbd class="pg" data-b="START">Menu</kbd> pausa. Nos menus: <kbd class="pg" data-b="A">A</kbd> escolhe, <kbd class="pg" data-b="B">B</kbd> volta, <kbd class="pg" data-b="LB">LB</kbd><kbd class="pg" data-b="RB">RB</kbd> trocam de aba. Vibração em Configurações › Controles.</p>
     </div>
     <div class="actions"><button class="cta" type="button" data-close>Entendi</button></div>
   </div>
@@ -395,12 +399,12 @@
 <!-- veículo no centro (vitrine 3D), setas do carrossel nas laterais, nome do veículo e doca de cores no pé da tela -->
 <section id="garage" aria-label="Garagem">
   <header class="gTop">
-    <button id="btnGarageBack" class="gBtn gBack" type="button"><span>‹ Menu</span> <kbd>Esc</kbd></button>
+    <button id="btnGarageBack" class="gBtn gBack" type="button"><span>‹ Menu</span> <kbd class="k">Esc</kbd><kbd class="p" data-b="B">B</kbd></button>
     <h2>Garagem</h2>
-    <button id="btnGarageDone" class="gBtn gDone" type="button">Pronto</button>
+    <button id="btnGarageDone" class="gBtn gDone" type="button">Pronto <kbd class="p" data-b="START">Menu</kbd></button>
   </header>
-  <button id="gPrev" class="gArrow prev" type="button" aria-label="Veículo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
-  <button id="gNext" class="gArrow next" type="button" aria-label="Próximo veículo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+  <button id="gPrev" class="gArrow prev" type="button" aria-label="Veículo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><kbd class="p gKey" data-b="LT" aria-hidden="true">LT</kbd></button>
+  <button id="gNext" class="gArrow next" type="button" aria-label="Próximo veículo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg><kbd class="p gKey" data-b="RT" aria-hidden="true">RT</kbd></button>
   <div class="gFoot">
     <div id="gPlate" class="gPlate" aria-live="polite"><strong id="gName"></strong><span id="gDesc"></span></div>
     <div id="gDots" class="gDots" aria-label="Veículos"></div>
@@ -609,7 +613,7 @@
     <div class="table" id="roundTable"></div>
     <p class="note" id="roundNote"></p>
     <div class="actions">
-      <button id="btnNext" class="cta" type="button">Próxima pista <kbd>Enter</kbd></button>
+      <button id="btnNext" class="cta" type="button">Próxima pista <kbd class="k">Enter</kbd><kbd class="p" data-b="START">Menu</kbd></button>
       <button id="btnQuit" class="ghost" type="button">Sair da Copa</button>
     </div>
   </div>
@@ -628,7 +632,7 @@
     <p id="podiumSub"></p>
     <div class="pdTable" id="results"></div>
     <div class="actions pdActions">
-      <button id="btnAgain" class="cta" type="button">Jogar novamente <kbd>Enter</kbd></button>
+      <button id="btnAgain" class="cta" type="button">Jogar novamente <kbd class="k">Enter</kbd><kbd class="p" data-b="START">Menu</kbd></button>
       <button id="btnMenu" class="ghost" type="button">Voltar ao menu</button>
     </div>
   </div>
@@ -659,12 +663,12 @@
   check();
 })();
 </script>
-<script src="js/core/config.js?v=202612051800"></script>
+<script src="js/core/config.js?v=202612052100"></script>
 <script src="js/interface/icons.js?v=202610300000"></script>
 <script src="js/core/audio.js?v=202610300000"></script>
 <script src="js/mundo/textures.js?v=202610312900"></script>
 <script src="js/mundo/toon.js?v=202611110100"></script>
-<script src="js/jogo/kart.js?v=202612040200"></script>
+<script src="js/jogo/kart.js?v=202612052100"></script>
 <script src="js/models/materials.js?v=202611091700"></script>
 <script src="js/models/glb.js?v=202611091700"></script>   <!-- carrega os modelos novos: kart, motoca, menino e menina (assets/*.glb) -->
 <script src="js/models/pilot.js?v=202611030100"></script>
@@ -686,14 +690,14 @@
 <script src="js/mundo/props.js?v=202612040200"></script>
 <script src="js/mundo/scenery.js?v=202612040200"></script>
 <script src="js/online/net.js?v=202610300000"></script>
-<script src="js/online/online.js?v=202612051800"></script>
+<script src="js/online/online.js?v=202612052100"></script>
 <script src="js/interface/logo.js?v=202610300000"></script>
 <script src="js/interface/logo3d.js?v=202611110100"></script>   <!-- KARTEC da logo em 3D (assets/models/karttec_logo.glb) -->
 <script src="js/opening.js?v=202611010200"></script>   <!-- cutscene de abertura: drift em dupla, salto em câmera lenta e logo KARTEC -->
-<script src="js/interface/ui.js?v=202612051800"></script>
+<script src="js/interface/ui.js?v=202612052100"></script>
 <script src="js/interface/speedo3d.js?v=202610300000"></script>
-<script src="js/interface/settings.js?v=202612030100"></script>
-<script src="js/interface/patchnotes.js?v=202612051800"></script>
+<script src="js/interface/settings.js?v=202612052100"></script>
+<script src="js/interface/patchnotes.js?v=202612052100"></script>
 <script src="js/mundo/sky.js?v=202611110100"></script>   <!-- céu, sol/lua e nuvens: o MESMO no jogo e no lobby -->
 <script src="js/interface/showroom.js?v=202611110100"></script>   <!-- vitrine 3D: pátio + showroom da Garagem (cenário por código, sem .glb) -->
 <script src="js/interface/garage.js?v=202611110100"></script>
@@ -702,7 +706,8 @@
 <script src="js/mundo/smoke.js?v=202610305800"></script>   <!-- fumaça fofa realista do jogo todo (escapamento, drift, poeira, giro da banana) -->
 <script src="js/jogo/items.js?v=202612051800"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
 <script src="js/mundo/postfx.js?v=202612040200"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
-<script src="js/core/main.js?v=202612051800"></script>
+<script src="js/core/main.js?v=202612052100"></script>
+<script src="js/interface/gamepad.js?v=202612052100"></script>   <!-- controle (gamepad): corrida, menus, garagem, sala, pausa e pódio; vibração -->
 <script src="js/interface/cursor.js?v=202611051000"></script>
 </body>
 </html>

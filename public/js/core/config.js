@@ -96,8 +96,9 @@ window.CFG = {
   // (jogador, bots e online): máxima, ré, aceleração, freio e giro. Os valores em PHYS são os de base (1x); a conta é feita
   // por CFG.setSpeedClass() no fim deste arquivo, a cada corrida.
   //  * KARTEC! = a velocidade clássica do jogo (135 km/h na máxima e 203 no turbo cheio)
-  //  * nas classes mais calmas o velocímetro mostra a velocidade de verdade (Calmo ~80 km/h): o raio do drift é o mesmo em
-  //    metros, então devagar o arco fecha mais e o drift encaixa nas curvas; o turbo continua 1,5x a máxima da classe
+  //  * nas classes mais calmas o velocímetro mostra a velocidade de verdade (Calmo ~80 km/h); o turbo continua 1,5x a máxima
+  //    da classe. O giro máximo do drift cai junto com o do volante, então o arco do drift fica parecido em todas as classes
+  //    (~56 m no Calmo, ~62 m no KARTEC!) e não fecha demais quando o kart anda devagar
   SPEED_CLASSES: [
     { id: 'calmo',   label: 'Calmo',   mult: 1.07, hint: 'Drift tranquilo' },
     { id: 'regular', label: 'Regular', mult: 1.33, hint: 'Para aprender' },
@@ -127,10 +128,13 @@ window.CFG = {
     KMH: 2.6,         // fator m/s -> "km/h" exibido
     // drift mais contido: o kart não "fecha" demais para dentro. Raios largos, giro máximo moderado e o bico fica
     // perto do rumo de verdade (DRIFT_GRIP alto = o bico não aponta tanto para dentro da curva).
-    DRIFT_R_IN: 40,   // raio do drift segurando para dentro da curva (m)
-    DRIFT_R_MID: 64,  // raio do drift sem direcional
-    DRIFT_R_OUT: 120, // raio do drift segurando para fora
-    DRIFT_TURN_MAX: 1.6, // giro máximo no drift (rad/s)
+    // Antes: 40 / 64 / 120 m e giro de 1,6 rad/s fixo, que nas classes mais calmas fechava o drift em ~40 m.
+    DRIFT_R_IN: 46,   // raio do drift segurando para dentro da curva (m)
+    DRIFT_R_MID: 70,  // raio do drift sem direcional
+    DRIFT_R_OUT: 260, // raio do drift segurando para fora (antes 125): o direcional contrário abre bem o arco, quase reto
+    DRIFT_TURN_MAX: 1.5, // giro máximo no drift (rad/s) no KARTEC!; nas outras classes cai como o TURN (ver setSpeedClass)
+    DRIFT_STEER: 5,   // quão rápido o direcional FECHA o arco durante o drift (por segundo; antes 7): menor = menos sensível
+    DRIFT_STEER_OUT: 10, // quão rápido o direcional contrário ABRE o arco (responde logo: é a correção do piloto)
     DRIFT_GRIP: 15,   // quão rápido o rumo segue o bico no drift (original: 7): maior = o kart aponta menos para dentro
     KART_RADIUS: 1.9, // raio de colisão entre karts
     // relevo (só nas pistas com elev): SLOPE_TOP = quanto a rampa muda a velocidade máxima (12% de subida -> -19%);
@@ -258,13 +262,14 @@ window.CFG = {
 // na classe Calmo ele mostra ~80 km/h na máxima, no KARTEC! 135.
 (function () {
   const C = window.CFG, P = C.PHYS;
-  if (!P.BASE) P.BASE = { MAX: P.MAX, MAXREV: P.MAXREV, ACC: P.ACC, BRAKE: P.BRAKE, TURN: P.TURN, KMH: P.KMH, SLOPE_ACC: P.SLOPE_ACC };
+  if (!P.BASE) P.BASE = { MAX: P.MAX, MAXREV: P.MAXREV, ACC: P.ACC, BRAKE: P.BRAKE, TURN: P.TURN, KMH: P.KMH, SLOPE_ACC: P.SLOPE_ACC, DRIFT_TURN_MAX: P.DRIFT_TURN_MAX };
   C.speedClass = id => C.SPEED_CLASSES.find(c => c.id === id) || C.SPEED_CLASSES.find(c => c.id === C.SPEED_DEFAULT) || C.SPEED_CLASSES[0];
   C.setSpeedClass = id => {
     const B = P.BASE, cls = C.speedClass(id), m = Math.max(0.1, +cls.mult || 1), ref = C.SPEED_REF || 1.8;
     C.SPEED_CLASS = cls.id; C.SPEED_MULT = m; C.SPEED_K = m / ref;
     P.MAX = B.MAX * m; P.MAXREV = B.MAXREV * m; P.ACC = B.ACC * m; P.BRAKE = B.BRAKE * m; P.SLOPE_ACC = B.SLOPE_ACC * m;
     P.TURN = B.TURN * (C.TURN_MULT || ref) * Math.pow(m / ref, 0.8);
+    P.DRIFT_TURN_MAX = B.DRIFT_TURN_MAX * Math.pow(m / ref, 0.8);   // drift: mesmo arco nas classes (o raio fixo fechava demais devagar)
     P.KMH = B.KMH / ref;                                           // km/h de verdade (o KARTEC! continua em 135 na máxima)
     return cls;
   };
