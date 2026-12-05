@@ -21,7 +21,8 @@
       'Horizonte com vida no Parque Sakura: montanhas com um vulcão nevado, uma cidade nas colinas (casas de telhado curvo, pagodes, castelo, torre e roda-gigante) e uma mata de cerejeiras lá longe. À noite as janelas e as luzes da cidade acendem',
       'Cerejeiras refeitas: tronco curvo com galhos e copa redonda em nuvens de flores, sem cara de polígono. Três formas diferentes, também no pódio',
       'Bem menos lanternas na largada: saíram as duas fileiras de varais dos lados da reta e o cordão que atravessa a pista ficou mais leve',
-      'Preparar corrida mais compacta em telas baixas: as quatro regras cabem sem rolar'
+      'Preparar corrida mais compacta em telas baixas: as quatro regras cabem sem rolar',
+      'Drift menos fechado: segurando para dentro o arco ficou mais aberto (no Calmo e no Regular ele fechava demais) e fica parecido em todas as classes. O direcional também muda o arco com mais calma durante o drift'
     ] },
     { at: '2026-12-04T12:31:35-03:00', title: 'Parque Sakura: wallride na Muralha do Dragão', items: [
       'O Túnel do Dragão virou a MURALHA DO DRAGÃO: na reta longa a pista sobe pelo lado direito e vira uma parede de 72°, segura um bom trecho e desce antes da curva. Nada de saca-rolha: é um wallride de verdade',

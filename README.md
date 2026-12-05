@@ -203,7 +203,7 @@ Antes de cada corrida você escolhe as regras:
 | 80 km/h | 100 km/h | 118 km/h | 135 km/h |
 | Drift tranquilo | Para aprender | Ritmo forte | A clássica do jogo |
 
-  Nas classes mais calmas dá tempo de fazer cada drift com calma; o **KARTEC!** é a velocidade de sempre do Super Kartec. O jogo lembra a última classe escolhida.
+  Nas classes mais calmas dá tempo de fazer cada drift com calma (o arco do drift é parecido em todas, sem fechar demais); o **KARTEC!** é a velocidade de sempre do Super Kartec. O jogo lembra a última classe escolhida.
 - 🔁 **Voltas** — de **1 a 5**.
 - 🤖 **Rival** — a dificuldade dos adversários:
 
