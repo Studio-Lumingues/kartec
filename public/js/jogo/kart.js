@@ -528,11 +528,10 @@
       this.pos.set(p.x, track.roadBase + (track.hAt ? track.hAt(i) : 0), p.z);
       this.ang = this.mvAng = this.camAng = Math.atan2(track.T[i].x, track.T[i].z);
       this.speed = 0; this.idx = i; this.prevIdx = i; this.frac = 0; this.lap = 0; this.finished = false; this.finishTime = 0;
-      this.boostT = 0; this.drifting = false; this.driftDir = 0; this.driftT = 0; this.driftSteer = 0; this.hopT = 0; this.slip = 0;
+      this.boostT = 0; this.hopT = 0; this.slip = 0; Drift.reset(this);   // estado do drift: js/jogo/drift.js
       this.steerVis = 0; this.onPadPrev = false; this.air = false; this.vy = 0; this.vyG = 0; this.squash = 0; this.bumpCool = 0;
       this.smokeCD = 0; this.trailCD = 0; this.off = false; this.wet = false; this.stuckT = 0; this.coins = 0; this.railSide = null;
       this.pushX = 0; this.pushZ = 0; this.yawV = 0; this.hitRoll = 0; this.hitRollV = 0; this.hitCool = 0; this.wheelT = 0;
-      this.driftCharge = 0; this.driftRot = 0; this.driftCD = 0; this.mtCool = 0;   // reação às batidas (empurrão, giro e balanço)
       this.slipV = 0; this.dRoll = 0; this.dRollV = 0; this.pitch = 0; this.pitchV = 0; this.sparkAcc = 0; this.lvlPrev = 0; this.glowCD = 0; this.fxT = 0; this.driftBurst = false; this.mtFx = 0;
       this.m.group.rotation.set(0, this.ang, 0); this.m.body.rotation.set(0, 0, 0); this.m.body.position.y = 0;
       this.m.flames.forEach(f => f.visible = false);
@@ -600,13 +599,16 @@
       }
       // turbo (dinossauro, plataforma, mini-turbo): força que SOMA aceleração, até 1,5x a máxima; dá para passar disso com o
       // impulso inicial ou descendo. Sem turbo, o que passar da máxima vai embora pelo arrasto (mais forte quanto mais rápido).
-      if (boosting && !this.finished && this.speed < MAXE * (P.BOOST_TOP || 1.5)) this.speed += P.ACC * 2.2 * dt;
+      // turbo do drift (drift.js): entra aos poucos e puxa até o alvo do nível; enquanto só ele está ativo, o turbo comum
+      // também para nesse alvo (Mini < Super < Ultra). Acima do alvo o embalo vai embora pelo arrasto, sem corte seco.
+      const topB = MAXE * (P.BOOST_TOP || 1.5), bTop = Drift.Boost.top(this, topB), capped = bTop < topB - 1e-6;
+      if (boosting && !this.finished && this.speed < bTop) this.speed += P.ACC * 2.2 * dt * Drift.Boost.ramp(this);
+      Drift.Boost.step(this, dt);
       const ex = this.speed - MAXE;
-      if (ex > 0 && !off && !(boosting && !this.finished)) this.speed -= ex * Math.min(1, (P.OVER_DRAG || 0.3) * (1 + 1.5 * ex / P.MAX) * dt);
+      if (ex > 0 && !off && !(boosting && !this.finished && !(capped && this.speed > bTop))) this.speed -= ex * Math.min(1, (P.OVER_DRAG || 0.3) * (1 + 1.5 * ex / P.MAX) * dt);
       this.speed = Math.max(-P.MAXREV, Math.min(MAXE * (P.TOP_HARD || 1.8), this.speed));
-      // drift (segura o botão numa curva; solta para o mini-turbo)
+      // DRIFT (js/jogo/drift.js): entrada, aderência, ângulo de derrapagem, trajetória, energia e turbo ficam lá
       const wet = this.wet = !this.air && tr.inWater(this.pos), wantD = racing && inp.drift && !this.finished && !((this.wheelT || 0) > 0.3);
-      if (this.driftCD > 0) this.driftCD -= dt;
       // MANOBRA NO AR (estilo Mario Kart): apertar o drift logo depois de sair de uma rampa faz o kart girar no ar;
       // ao pousar ganha um turbo curto. Precisa ser um toque novo (segurar o botão desde o chão não conta).
       const dPress = racing && !!inp.drift && !this.prevDriftIn; this.prevDriftIn = !!inp.drift;
@@ -616,46 +618,21 @@
       if (this.air && dPress && !this.trick && this.airT < 0.5 && !this.finished) { const sd = steerRaw < -0.3 ? -1 : steerRaw > 0.3 ? 1 : 0;
         this.trick = true; this.trickT = 0; this.trickAnim = true; this.trickKind = sd ? 'roll' : 'spin'; this.trickDir = sd || (Math.random() < 0.5 ? -1 : 1);
         this.squash = -0.2; this.vy = Math.max(this.vy, 0) + (P.TRICK_POP || 2.2); this.trickStartFx = true; this.events('trick', this); }
-      if (this.mtCool > 0) this.mtCool -= dt;
-      // DRIFT SÓ COM ESTERÇO ATIVO: precisa da tecla de drift (Espaço/Shift) E de A/D (ou setas) pressionados no
-      // mesmo instante. Em reta, sem virar, a tecla de drift é ignorada por completo (sem pulinho, sem faísca, sem carga).
-      const steering = Math.abs(steerRaw) > 0.5;
-      if (!this.drifting && !this.air && wantD && steering && this.speed > 14 && !wet && !(this.driftCD > 0)) { this.drifting = true; this.driftDir = Math.sign(steerRaw); this.driftSteer = steerRaw; this.driftT = 0; this.driftCharge = 0; this.driftRot = 0; this.hopT = 0.25; this.squash = -0.14; this.driftBurst = true; this.events('driftStart', this); }
-      if (this.drifting && (!wantD || this.speed < 10 || wet)) {
-        // ANTI-ABUSO: o mini-turbo só sai de curva de verdade. Precisa de CARGA (que só cresce rápido quando a
-        // pista curva de fato) E de GIRO real do kart. Depois de um mini-turbo há 2 s em que a carga cresce bem
-        // devagar, e um novo drift só começa 0,35 s depois de soltar -> "spammar" drift em reta não rende nitro.
-        const lvl = this.driftLevel();
-        if (lvl > 0) { this.boostT = Math.max(this.boostT, lvl === 2 ? 1.3 : 0.8); this.speed += P.MAX * (lvl === 2 ? (P.MT_KICK2 || 0.12) : (P.MT_KICK1 || 0.07)); this.mtCool = 2.0; this.mtFx = lvl; this.boostTint = lvl; this.events('miniTurbo', this); }   // empurrão proporcional à velocidade do jogo (antes +7 m/s fixos)
-        this.drifting = false; this.driftCD = 0.35;
-      }
+      // DRIFT SÓ COM ESTERÇO ATIVO: precisa do botão de drift (Espaço/Shift/RB) E do direcional apertados no mesmo instante.
+      // Em reta, sem virar, o botão é ignorado por completo (sem pulinho, sem faísca, sem carga).
+      Drift.Input.step(this, dt, { want: wantD, steer: steerRaw, wet });
+      Drift.Grip.step(this, dt);
       let turn = steer * steerK * P.TURN * (1 - 0.3 * Math.min(1, Math.abs(this.speed) / P.MAX)) * (1 - 0.45 * (this.wheelT || 0));
-      if (this.drifting) {
-        // drift = arco de raio definido (dentro ~46 m, neutro ~70 m, fora ~260 m: CFG.PHYS.DRIFT_R_*), limitado pelo giro
-        // máximo da classe (DRIFT_TURN_MAX): em velocidade de corrida o arco para dentro fica em ~56 m (Calmo) a ~62 m (KARTEC!).
-        // Abrir (direcional contrário) responde mais rápido que fechar: é a correção quando o drift vai fechar demais.
-        const opening = (steer - this.driftSteer) * this.driftDir < 0;
-        this.driftSteer += (steer - this.driftSteer) * Math.min(1, ((opening ? P.DRIFT_STEER_OUT : P.DRIFT_STEER) || 7) * dt);
-        const rel = this.driftSteer * this.driftDir;
-        // para fora a conta é na curvatura (1/raio): meio direcional (analógico) abre metade da curva, não quase tudo
-        const Rd = rel >= 0 ? P.DRIFT_R_MID - rel * (P.DRIFT_R_MID - P.DRIFT_R_IN) : 1 / (1 / P.DRIFT_R_MID + rel * (1 / P.DRIFT_R_MID - 1 / P.DRIFT_R_OUT));
-        // entrada suave: nos primeiros 0,2 s o giro passa do giro normal para o arco do drift (sem "tranco" no volante)
-        const din = Math.min(1, this.driftT / 0.2), dinS = din * din * (3 - 2 * din);
-        turn += (this.driftDir * Math.min(P.DRIFT_TURN_MAX || 1.5, Math.abs(this.speed) / Rd) - turn) * dinS;
-        const corner = tr.cornerAt ? tr.cornerAt(this.idx) : 1;
-        const rate = (rel > 0.3 ? 1.3 : 1) * (0.1 + 0.9 * corner) * (this.mtCool > 0 ? 0.3 : 1) * (this.boostT > 0 ? 0.5 : 1) * (grip < 1 ? 1.1 : 1);   // molhado: carrega um pouco mais rápido
-        this.driftT += dt; this.driftCharge = (this.driftCharge || 0) + dt * rate;
-        this.driftRot = (this.driftRot || 0) + Math.abs(turn * dt * Math.max(-1, Math.min(1, this.speed / 10)));
-        this.speed -= (rel > 0.3 ? 2.2 : 3) * dt;   // fechando o arco (para dentro) perde menos velocidade: drift bem feito é recompensado
-      }
-      if (this.air) turn *= 0.35;                                       // pouco controle no ar
-      this.ang += turn * dt * Math.max(-1, Math.min(1, this.speed / 10));
+      const spF = Math.max(-1, Math.min(1, this.speed / 10));
+      // no drift o rumo segue o arco e o bico vai para dentro com inércia (física de verdade, não animação)
+      if (this.drifting) Drift.physics(this, dt, { steer, turn, spF, air: this.air, corner: tr.cornerAt ? tr.cornerAt(this.idx) : 1, grip, off: off && !dirt });
+      else { if (this.air) turn *= 0.35; this.ang += turn * dt * spF; }   // pouco controle no ar
       // pista girada (parede / saca-rolha, warp.js): a parte da curva que a inclinação esconde é feita pela própria pista
       // (como numa curva compensada). Assim o volante só precisa seguir a curva que aparece na tela.
       if (tr.warp) { const bt = tr.warp.bankTurn(this.idx + this.frac); if (bt) { const d = bt * this.speed * dt; this.ang += d; this.mvAng += d; } }
-      const dA = wrapA(this.ang - this.mvAng);
-      // pouca aderência: o rumo do kart demora mais para seguir o bico (ele escorrega para fora da curva)
-      if (this.drifting || grip < 0.99 || Math.abs(dA) > 0.08) this.mvAng += dA * Math.min(1, (this.drifting ? (P.DRIFT_GRIP || 7) : 9) * grip * grip * dt); else this.mvAng = this.ang;
+      // fora do drift o rumo segue o bico (pouca aderência = escorrega para fora); logo depois de um drift a aderência
+      // volta aos poucos e o bico também volta para o rumo (drift.js: Grip.align)
+      if (!this.drifting) Drift.Grip.align(this, dt, grip);
       // na água: gotas (caem, esticam e somem ao bater) + névoa de respingo, abrindo em leque para os lados e para trás
       if (wet) { this.speed -= this.speed * 1.8 * dt; const sp = Math.abs(this.speed);
         if (sp > 4) { this.splashAcc = (this.splashAcc || 0) + dt * Math.min(90, 20 + sp * 0.8);
@@ -695,9 +672,9 @@
       } else if (tr.vert && Math.abs(this.speed) > 8 && gr.h < this.pos.y + this.vyG * dt - ((off ? 0.9 : 0.4) + 0.08 * Math.abs(this.speed) * dt)) {   // margem cresce com o passo do quadro (FPS baixo não vira pulo)
         // pista com relevo: decola só quando o chão "some" de verdade (borda de rampa). Nas cristas o kart fica colado
         // no asfalto: com as velocidades atuais elas faziam o kart dar pulinhos sozinho em lombadas suaves.
-        this.air = true; this.airT = 0; this.trick = false; this.vy = Math.max(-12, Math.min(20, this.vyG)); this.drifting = false; this.pos.y += this.vy * dt;
+        this.air = true; this.airT = 0; this.trick = false; this.vy = Math.max(-12, Math.min(20, this.vyG)); this.pos.y += this.vy * dt;   // o drift continua no ar (a carga espera o pouso)
       } else if (!tr.vert && gr.h < this.pos.y - 0.35 && this.speed > 8 && !gr.soft) {   // o chão "sumiu" (fim de rampa de salto): decola
-        this.air = true; this.airT = 0; this.trick = false; this.vy = Math.max(0, this.vyG); this.drifting = false;
+        this.air = true; this.airT = 0; this.trick = false; this.vy = Math.max(0, this.vyG);
       } else {
         // física da ponte (como na versão original):
         //  * em cima da pista, o kart segue EXATAMENTE o perfil contínuo da ponte (sem atraso, sem degraus nos nós)
@@ -759,13 +736,13 @@
       this.trickPose = (this.trickPose || 0) + (((this.trickAnim || this.trick) ? 1 : 0) - (this.trickPose || 0)) * Math.min(1, ((this.trickAnim || this.trick) ? 9 : 6) * dt);
       this.steerVis += (steer - this.steerVis) * Math.min(1, 10 * dt);
       const sd = Math.min(dt, 0.05); this.fxT = (this.fxT || 0) + dt;   // molas com passo limitado (estáveis mesmo num quadro lento)
-      // ângulo da derrapada com MOLA: na entrada a traseira passa um pouco do ponto e "assenta"; fechando o arco ela abre mais,
-      // abrindo o arco ela endireita; ao soltar volta macio, sem estalo
+      // ângulo da derrapada: é o da FÍSICA (bico x rumo, drift.js), já aplicado no g.rotation.y = this.ang. Aqui não se gira
+      // nada a mais: a carroceria só recebe o giro de 360 da manobra no ar.
       const relD = this.drifting ? this.driftSteer * this.driftDir : 0;
-      const slipT = this.drifting ? this.driftDir * (0.17 + 0.06 * Math.max(0, relD) - 0.05 * Math.max(0, -relD)) : 0;   // traseira abre pouco (original: 0,32 + 0,13): o kart não parece girar para dentro
-      this.slipV = (this.slipV || 0) + ((slipT - this.slip) * 120 - (this.slipV || 0) * 13) * sd; this.slip += this.slipV * sd;
-      this.m.pivot.rotation.y = this.slip + spinY;               // gira carroceria E rodas juntas (+ giro de 360 da manobra)
-      // contra-esterço: no drift as rodas da frente apontam para onde o kart está INDO (contra o giro da carroceria),
+      const slipNow = this.drifting || (this.dGrip || 1) < 0.98 ? wrapA(this.ang - this.mvAng) : 0;
+      this.slip += (slipNow - this.slip) * Math.min(1, 18 * dt);
+      this.m.pivot.rotation.y = spinY;
+      // contra-esterço: no drift as rodas da frente apontam para onde o kart está INDO (contra o ângulo da derrapagem),
       // com um pouco do volante por cima. Fora do drift, esterço normal. Mistura suave conforme a derrapada some.
       // esterço visual limitado a ±0,42 rad: mais que isso o pneu encostaria no capô/laterais
       const dw = Math.min(1, Math.abs(this.slip) / 0.3), fwY = this.steerVis * 0.45 * (1 - dw) + (-this.slip * 0.8 + this.steerVis * 0.15) * dw;
@@ -798,14 +775,11 @@
       this.driftFx(dt);
     }
 
-    // efeitos do drift: estouro de fumaça na entrada, faíscas contínuas (por segundo, não por quadro) que mudam de cor com
-    // a carga, explosão de faíscas e brilho a cada nível novo, "chama" colada nas rodas com carga, e o estouro do mini-turbo.
-    // Karts longe da câmera (> 90 m) pulam os efeitos.
+    // efeitos da manobra no ar aqui; os do drift (fumaça de entrada, faíscas na cor da carga, raios, chama e o estouro do
+    // turbo) ficam em drift.js (Drift.Fx). Karts longe da câmera (> 90 m) pulam os efeitos.
     driftFx(dt) {
-      const g = this.m.group, R = this.m.rear, wheels = this.m.moto ? [0] : [-1, 1];
       const near = this.isPlayer || !Fx.cam || Fx.cam.position.distanceToSquared(this.pos) < 8100;
-      const fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng), lx = Math.cos(this.ang), lz = -Math.sin(this.ang);   // frente do movimento e "esquerda" do kart
-      const COL = [0xfff2b0, 0x4aa8ff, 0xff8a1a];
+      const fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng);   // frente do movimento
       // MANOBRA: estouro de estrelas na largada do giro, rastro de brilhos enquanto gira e onda de choque no pouso
       if (this.trickStartFx) { this.trickStartFx = false;
         if (near) { const y = this.pos.y + 1.1; Fx.puff('glow', this.pos.x, y, this.pos.z, 0, 0.4, 0, 0xffffff, 1.2, 5.5, 0.2, 0.9);
@@ -823,66 +797,23 @@
           const dark = 1 - 0.6 * (window.Env ? Env.nightF : 0), dust = new THREE.Color(0xe8e2d6).multiplyScalar(dark).getHex();
           for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832 + Math.random() * 0.3; Fx.puff('smoke', x + Math.cos(a) * 1.2, y + 0.1, z + Math.sin(a) * 1.2, Math.cos(a) * 6, 0.6 + Math.random() * 0.6, Math.sin(a) * 6, dust, 0.8, 3.4, 0.7, 0.55, 0.4); }
           for (let q = 0; q < 12; q++) Fx.glint(x, y + 0.8, z, (Math.random() - 0.5) * 8 - fx * 4, 3 + Math.random() * 4, (Math.random() - 0.5) * 8 - fz * 4, TRICK_COL[q % 4], 0.5, 0.45); } }
-      // estouro do mini-turbo (vale para o jogador e para os bots)
-      if (this.mtFx) { const lv = this.mtFx, col = COL[lv]; this.mtFx = 0; this.pitchV -= 2.6 + lv * 0.6;
-        if (near) wheels.forEach(s => { for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832;
-            Fx.ray(this, s * R.x, 0.3, R.z, Math.cos(a), Math.sin(a) * 0.6 + 0.4, -0.5 + Math.random() * 0.4, 4.5 + Math.random() * 3, 0.45, lv === 2 ? 0xff9a3a : 0x5ab8ff, 0.24); }
-          Fx.rayCore(this, s * R.x, 0.3, R.z, 6, 0xffffff, 0.24); });
-        if (near) wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.3, R.z)), x = w.x, y = w.y, z = w.z;
-          Fx.puff('glow', x, y + 0.2, z, -fx * 3, 0.6, -fz * 3, col, 3.4, 0.8, 0.28, 0.95);
-          for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832; Fx.spark(x, y, z, Math.cos(a) * 7 - fx * 6, 2 + Math.random() * 4, Math.sin(a) * 7 - fz * 6, k % 3 ? col : 0xffffff, 0.3, 0.45); } }); }
-      if (!this.drifting) { this.lvlPrev = 0; this.sparkAcc = 0; this.driftBurst = false; return; }
-      if (!near || this.air) return;
-      const lv = this.driftLevel(), col = COL[lv], out = -this.driftDir;
-      // entrada: nuvem de fumaça forte nas rodas de trás
-      if (this.driftBurst) { this.driftBurst = false; const dark = 1 - 0.6 * (window.Env ? Env.nightF : 0), tint = new THREE.Color(0xeef0f4).multiplyScalar(dark).getHex();
-        wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.2, R.z)), x = w.x, y = w.y, z = w.z;
-          for (let k = 0; k < 3; k++) Fx.puff('smoke', x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6, lx * out * (2 + k) - fx * 2, 1 + Math.random(), lz * out * (2 + k) - fz * 2, tint, 0.9, 4.2, 0.95, 0.7, 0.9); }); }
-      // subiu de nível: explosão de faíscas da cor nova + flash de brilho
-      if (lv > this.lvlPrev) { wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.25, R.z)), x = w.x, y = w.y, z = w.z;
-          Fx.puff('glow', x, y + 0.2, z, 0, 0.5, 0, col, 2.8, 0.6, 0.22, 0.95);
-          for (let k = 0; k < 10; k++) { const a = Math.random() * 6.2832, v = 4 + Math.random() * 4; Fx.spark(x, y, z, Math.cos(a) * v, 3 + Math.random() * 4, Math.sin(a) * v, k % 4 ? col : 0xffffff, 0.28, 0.4); } });
-        { const RC = lv === 2 ? 0xff9a3a : 0x5ab8ff; wheels.forEach(s => { for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832 + Math.random() * 0.4;
-            Fx.ray(this, s * R.x, 0.3, R.z, Math.cos(a) * 0.8 + out * 0.4, Math.sin(a) * 0.5 + 0.55, -0.3 + Math.sin(a * 1.7) * 0.6, 4 + Math.random() * 2.5, 0.42, RC, 0.2); }
-            Fx.rayCore(this, s * R.x, 0.3, R.z, 5, 0xffffff, 0.18); }); }   // estrela de raios ao subir de nível
-        this.events('driftLevel', this, lv); }
-      this.lvlPrev = lv;
-      // faíscas contínuas: jorram para trás e para fora da curva, mais fortes e mais longas com carga
-      this.sparkAcc += dt * (lv === 2 ? 44 : lv === 1 ? 30 : 16);
-      let n = 0; while (this.sparkAcc >= 1 && n++ < 6) { this.sparkAcc -= 1;
-        wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.18, R.z)), b = 3 + Math.random() * 5, o = 1.5 + Math.random() * 3;
-          Fx.spark(w.x, w.y, w.z, -fx * b + lx * out * o, 2 + Math.random() * 3.5, -fz * b + lz * out * o, col, lv ? 0.26 : 0.2, 0.32 + lv * 0.07, this.pos.y + 0.04); }); }   // quicam e patinam no asfalto
-      if (this.sparkAcc > 1) this.sparkAcc = 1;
-      // RAIOS DE LUZ (MK8): com carga, feixes finos disparam das rodas em explosão (para cima, para fora e para trás),
-      // com um núcleo de luz em estrela colado na roda e brilhos em losango voando. Nível 2: mais raios, mais longos.
-      if (lv > 0) { const RC = lv === 2 ? 0xff9a3a : 0x5ab8ff, CC = lv === 2 ? 0xffb860 : 0x7cc8ff;
-        this.rayAcc = (this.rayAcc || 0) + dt * (lv === 2 ? 62 : 42);
-        while (this.rayAcc >= 1) { this.rayAcc -= 1; wheels.forEach(s => { const sx = s * R.x;
-          Fx.ray(this, sx, 0.25, R.z, out * (0.2 + Math.random()) + (Math.random() - 0.5) * 0.9, -0.15 + Math.random() * 1.1, -0.2 - Math.random() * 0.9 + (Math.random() - 0.5) * 0.6,
-            (lv === 2 ? 3.2 : 2.4) + Math.random() * (lv === 2 ? 3 : 2), lv === 2 ? 0.38 : 0.3, RC, 0.09 + Math.random() * 0.08); }); }
-        this.coreCD = (this.coreCD || 0) - dt;
-        if (this.coreCD <= 0) { this.coreCD = 0.04; wheels.forEach(s => Fx.rayCore(this, s * R.x, 0.25, R.z, lv === 2 ? 3.4 : 2.7, CC, 0.09)); }
-        this.glintAcc = (this.glintAcc || 0) + dt * (lv === 2 ? 30 : 18);
-        while (this.glintAcc >= 1) { this.glintAcc -= 1; const sw = wheels[Math.floor(Math.random() * wheels.length)], w = g.localToWorld(_w.set(sw * R.x, 0.3, R.z));
-          Fx.glint(w.x, w.y, w.z, -fx * (2 + Math.random() * 4) + lx * out * (1 + Math.random() * 4), 1.5 + Math.random() * 3, -fz * (2 + Math.random() * 4) + lz * out * (1 + Math.random() * 4), CC, 0.16 + Math.random() * 0.1, 0.35); } }
-      // com carga: brilho colado nas rodas, pulsando (a "chama" do drift)
-      if (lv > 0) { this.glowCD -= dt; if (this.glowCD <= 0) { this.glowCD = 0.03; const pul = 1 + 0.18 * Math.sin(this.fxT * 40);
-          wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.22, R.z)); Fx.puff('glow', w.x, w.y, w.z, -fx * 2, 0.3, -fz * 2, col, (lv === 2 ? 2.3 : 1.7) * pul, 0.4, 0.12, 1.0); }); }   // glow maior em volta das rodas
-        // leque de chama colorida saindo das rodas para trás e para fora (a "língua" de fogo do drift carregado do MK8)
-        this.fanAcc = (this.fanAcc || 0) + dt * (lv === 2 ? 34 : 24);
-        while (this.fanAcc >= 1) { this.fanAcc -= 1; wheels.forEach(s => { const w = g.localToWorld(_w.set(s * R.x, 0.2, R.z)), b = 3 + Math.random() * 3, o = 1 + Math.random() * 2.5;
-          Fx.flame(w.x, w.y, w.z, -fx * b + lx * out * o, 0.4 + Math.random() * 0.8, -fz * b + lz * out * o, lv === 2 ? 0.62 : 0.5, 0.2, lv === 2 ? 2 : 1, true); }); } }
+      // drift: faíscas e chamas com a cor da carga, níveis novos e o estouro do turbo ao soltar (drift.js)
+      Drift.Fx.step(this, dt, near);
     }
 
     // kart de outro jogador (online): recebe o estado interpolado da rede e só anima
     applyNet(s, dt) {
       const tr = this.track, N = tr.N;
       this.pos.set(s.x, s.y, s.z); this.ang = s.ang; this.mvAng = s.mvAng; this.speed = s.speed;
+      const was = this.drifting, lvWas = this.dLevel || 0;
       this.drifting = !!(s.flags & 1); this.driftDir = s.driftDir; this.air = !!(s.flags & 4); this.finished = !!(s.flags & 8);
       this.wheelT = Math.max(0, Math.min(1, (this.wheelT || 0) + ((s.flags & 16 ? 1 : 0) - (this.wheelT || 0)) * Math.min(1, dt * 6)));
       const lap = Math.floor(s.prog / N), rest = s.prog - lap * N, rel = Math.floor(rest);
       this.lap = lap; this.frac = rest - rel; this.prevIdx = this.idx; this.idx = (rel + tr.startIdx) % N;
       if (this.drifting) this.driftSteer = s.steer;
+      this.dLevel = this.drifting ? (s.flags >> 5) & 3 : 0;   // nível da carga (faíscas na cor certa nos karts online)
+      if (this.drifting && !was) this.driftBurst = true;                      // fumaça da entrada
+      if (was && !this.drifting && lvWas > 0) { this.mtFx = lvWas; this.boostTint = lvWas; }   // soltou com carga: estouro do turbo
       const gr = tr.groundAt(this.pos, this.idx, this.ang), boosting = !!(s.flags & 2);
       this.pose(dt, s.steer, boosting, false, false, gr);
     }
@@ -910,12 +841,13 @@
           Fx.puff('glow', this.pos.x - fx * 1.2 + (Math.random() - 0.5), this.pos.y + 0.15, this.pos.z - fz * 1.2 + (Math.random() - 0.5), -fx * 3, 0, -fz * 3, 0xffa64d, 1.4, 0.4, 0.22, 0.55); } }
     }
 
-    // nível do mini-turbo: carga (tempo ponderado pela curva da pista) + giro acumulado de verdade (radianos)
-    driftLevel() { const c = this.driftCharge || 0, r = this.driftRot || 0; return c > 2.0 && r > 1.0 ? 2 : c > 0.95 && r > 0.5 ? 1 : 0; }
+    // nível da carga do drift (0 a 3): energia e giro acumulado, ver Drift.Charge
+    driftLevel() { return this.dLevel || 0; }
 
     respawn() {
       const tr = this.track, i = this.idx, p = tr.S[i];
-      this.pos.set(p.x, tr.roadBase + (tr.hAt ? tr.hAt(i) : tr.bump(i)), p.z); this.ang = this.mvAng = Math.atan2(tr.T[i].x, tr.T[i].z); this.speed = 0; this.air = false; this.trick = false; this.trickAnim = false; this.trickPose = 0; this.vy = 0; this.vyG = 0; this.stuckT = 0; this.drifting = false; this.railSide = null;
+      this.pos.set(p.x, tr.roadBase + (tr.hAt ? tr.hAt(i) : tr.bump(i)), p.z); this.ang = this.mvAng = Math.atan2(tr.T[i].x, tr.T[i].z); this.speed = 0; this.air = false; this.trick = false; this.trickAnim = false; this.trickPose = 0; this.vy = 0; this.vyG = 0; this.stuckT = 0; this.railSide = null;
+      Drift.reset(this);
     }
 
     // TURBO DA BATIDA (trechos de hover, estilo anti-gravidade): bater num rival ou num pilar-pula-pula faz o kart dar
@@ -1016,7 +948,7 @@
             Fx.puff('smoke', _w.x, _w.y, _w.z, -fx * (2 + sp * 0.2) + (Math.random() - 0.5), 0.6 + Math.random() * 0.6, -fz * (2 + sp * 0.2) + (Math.random() - 0.5), shade(0x8c8a88), 0.35, 4, 0.8, 0.3, 0.9); }); } }
       // turbo: rastros de vento passando pelo kart (só perto da câmera), na cor do turbo
       if (this.boostT > 0 && (this.isPlayer || !Fx.cam || Fx.cam.position.distanceToSquared(this.pos) < 3600)) {
-        this.windAcc = (this.windAcc || 0) + dt * 40; const fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng), wc = [0xffffff, 0xbfe6ff, 0xffe2b0, 0xe8c8ff][this.boostTint || 0];
+        this.windAcc = (this.windAcc || 0) + dt * 40 * (1 + 1.2 * (this.boostTint || 0) * Drift.Boost.amount(this)); const fx = Math.sin(this.mvAng), fz = Math.cos(this.mvAng), wc = [0xffffff, 0xbfe6ff, 0xffe2b0, 0xe8c8ff][this.boostTint || 0];
         const lx = Math.cos(this.ang), lz = -Math.sin(this.ang);   // "esquerda" do kart
         while (this.windAcc >= 1) { this.windAcc -= 1; const a = Math.random() * 6.2832, r = 1.4 + Math.random() * 1.6, cs = Math.cos(a) * r, sn = Math.sin(a) * r * 0.6;
           // anel em volta do kart (lados e em cima), andando quase junto com ele: na tela os riscos passam para trás

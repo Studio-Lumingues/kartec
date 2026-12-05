@@ -428,11 +428,21 @@ Passou por uma caixa? Uma roleta gira e o item aparece no saquinho do canto da t
 ### 🔥 Drift e Mini-turbo
 Segure <kbd>Espaço</kbd> **enquanto vira** com <kbd>A</kbd>/<kbd>D</kbd>. Sem virar, o drift não liga!
 
-- Virando **para dentro**, o arco fecha.
-- Virando **para fora** (o direcional do lado contrário), o arco abre bastante, quase reto: é assim que você corrige um drift que vai fechar demais.
-- Solte com **faísca** para ganhar o **mini-turbo**.
+O kart dá um **pulinho**, joga o peso para fora e **derrapa de verdade**: a traseira solta aos poucos e o bico aponta para dentro da curva enquanto o kart desliza pelo arco.
 
-A **barra de turbo** ao lado do piloto enche em **3 níveis** — quanto mais cheia, mais forte e mais longo o turbo. No 3º nível você chega a **203 km/h** e as cores do velocímetro começam a girar! 🌈
+- Virando **para dentro**, o arco fecha, o kart derrapa mais de lado e a carga enche **mais rápido**.
+- Virando **para fora** (o direcional do lado contrário), o arco abre bastante, quase reto: é assim que você corrige um drift que vai fechar demais.
+- Segure firme: **ziguezaguear** no direcional atrasa a carga. E só curva de verdade carrega (em reta quase nada).
+
+As **faíscas nas rodas mudam de cor** conforme a carga sobe, cada nível com o seu som:
+
+| Faísca | Turbo ao soltar |
+|:--:|:--|
+| 🔵 Azul | **Mini-Turbo**: empurrão curto |
+| 🟠 Laranja | **Super Mini-Turbo**: mais forte e mais longo |
+| 🟣 Roxa | **Ultra Mini-Turbo**: o máximo, chega a **203 km/h** e as cores do velocímetro giram! 🌈 |
+
+Ao soltar, os pneus **recuperam a aderência aos poucos** (o kart endireita sem tranco) e o turbo **entra num crescendo**, com chama, raios e a câmera ficando um pouco para trás. A **barra de turbo** ao lado do piloto mostra a carga nas mesmas cores. Os bots usam o mesmo sistema!
 
 </td>
 <td width="50%" valign="top">

@@ -126,16 +126,14 @@ window.CFG = {
     TURN: 2.0,        // taxa de giro máxima (rad/s) em baixa velocidade
     GRAV: 30,         // gravidade dos saltos
     KMH: 2.6,         // fator m/s -> "km/h" exibido
-    // drift mais contido: o kart não "fecha" demais para dentro. Raios largos, giro máximo moderado e o bico fica
-    // perto do rumo de verdade (DRIFT_GRIP alto = o bico não aponta tanto para dentro da curva).
-    // Antes: 40 / 64 / 120 m e giro de 1,6 rad/s fixo, que nas classes mais calmas fechava o drift em ~40 m.
+    // arco do drift (a trajetória; o resto do drift fica em CFG.DRIFT): raios largos e giro máximo moderado, para o kart
+    // não "fechar" demais para dentro. Antes: 40 / 64 / 120 m e giro de 1,6 rad/s fixo (fechava em ~40 m nas classes calmas).
     DRIFT_R_IN: 46,   // raio do drift segurando para dentro da curva (m)
     DRIFT_R_MID: 70,  // raio do drift sem direcional
     DRIFT_R_OUT: 260, // raio do drift segurando para fora (antes 125): o direcional contrário abre bem o arco, quase reto
     DRIFT_TURN_MAX: 1.5, // giro máximo no drift (rad/s) no KARTEC!; nas outras classes cai como o TURN (ver setSpeedClass)
     DRIFT_STEER: 5,   // quão rápido o direcional FECHA o arco durante o drift (por segundo; antes 7): menor = menos sensível
     DRIFT_STEER_OUT: 10, // quão rápido o direcional contrário ABRE o arco (responde logo: é a correção do piloto)
-    DRIFT_GRIP: 15,   // quão rápido o rumo segue o bico no drift (original: 7): maior = o kart aponta menos para dentro
     KART_RADIUS: 1.9, // raio de colisão entre karts
     // relevo (só nas pistas com elev): SLOPE_TOP = quanto a rampa muda a velocidade máxima (12% de subida -> -19%);
     // SLOPE_ACC = "gravidade" que freia na subida e empurra na descida (m/s² por 100% de inclinação)
@@ -143,10 +141,43 @@ window.CFG = {
     // EMBALO E TURBOS (tudo SOMADO à velocidade atual, nada de "velocidade fixa"):
     //  OVER_DRAG: quão rápido some a velocidade acima da máxima (por segundo; menor = embalo dura mais)
     //  BOOST_TOP: até quanto (x máxima) a força do turbo continua empurrando; TOP_HARD: limite absoluto (x máxima)
-    //  PAD_KICK / MT_KICK1 / MT_KICK2 / TRICK_KICK: impulso instantâneo (fração da máxima) da plataforma, mini-turbo
-    //  azul / laranja e da manobra no ar
+    //  PAD_KICK / TRICK_KICK: impulso instantâneo (fração da máxima) da plataforma e da manobra no ar
+    //  (os turbos do drift ficam em CFG.DRIFT.BOOST: entram aos poucos, com alvo e duração por nível)
     OVER_DRAG: 0.3, BOOST_TOP: 1.5, TOP_HARD: 1.8,
-    PAD_KICK: 0.2, MT_KICK1: 0.07, MT_KICK2: 0.12, TRICK_KICK: 0.1, SPIN_KICK: 0.12   // SPIN_KICK: turbo da batida nos trechos de hover (rival ou pilar-pula-pula)
+    PAD_KICK: 0.2, TRICK_KICK: 0.1, SPIN_KICK: 0.12   // SPIN_KICK: turbo da batida nos trechos de hover (rival ou pilar-pula-pula)
+  },
+
+  // ---------- DRIFT (js/jogo/drift.js) ----------
+  // O drift é físico: o bico do kart (para onde aponta) e o rumo (para onde anda) se separam. Os raios do arco ficam em
+  // PHYS.DRIFT_R_* (acima); aqui ficam entrada, aderência, ângulo de derrapagem, energia e os três turbos.
+  DRIFT: {
+    MIN_SPEED: 14,     // velocidade mínima para começar (m/s)
+    KEEP_SPEED: 10,    // abaixo disso o drift termina sozinho
+    STEER_MIN: 0.5,    // quanto do direcional precisa estar apertado para começar (0..1)
+    COOLDOWN: 0.35,    // depois de soltar, tempo até poder começar outro (s)
+    HOP: 0.25,         // duração do pulinho de entrada (s)
+    ENTRY: 0.22,       // tempo para a trajetória passar da curva normal para o arco do drift (s): entrada sem tranco
+    // aderência lateral: no drift cai aos poucos até GRIP_MIN (GRIP_LOSS por segundo) e, ao soltar, volta aos poucos
+    // (GRIP_BACK por segundo). CATCH: na volta da aderência, quanto o bico volta para o rumo (a traseira "pega") em vez do
+    // rumo ir para o bico (1 = meio a meio: a saída fecha a curva em metade do ângulo da derrapagem)
+    GRIP_MIN: 0.42, GRIP_LOSS: 3.2, GRIP_BACK: 3.4, CATCH: 1,
+    // ângulo de derrapagem (rad, bico x rumo): segurando para dentro (IN), sem direcional (MID), para fora (OUT).
+    // START: fração do ângulo logo na entrada (o resto vem com a perda de aderência). K/DAMP: mola de giro (inércia e
+    // peso: passa um pouco do ponto e assenta). KICK: "chute" de giro da traseira na entrada (rad/s). MAX: limite.
+    ANGLE: { IN: 0.4, MID: 0.28, OUT: 0.12, START: 0.35, K: 55, DAMP: 9, KICK: 1.6, MAX: 0.6 },
+    DRAG: 0.032,       // perda de velocidade no drift (fração da máxima por segundo; o motor repõe se acelerar)
+    // ENERGIA: LV = energia para cada nível (1 por segundo de drift neutro numa curva de verdade); ROT = giro mínimo
+    // acumulado (rad) para cada nível (curva de verdade, não reta). IN / OUT: bônus segurando para dentro / perda para
+    // fora. WOBBLE / WOB_K: ziguezague no direcional (variação por segundo) que tira até WOB_K da carga (estabilidade).
+    // COOL / COOL_K: depois de um turbo, por COOL s a carga cresce só COOL_K (em reta, drift atrás de drift não rende).
+    CHARGE: { LV: [1.0, 2.1, 3.4], ROT: [0.5, 1.0, 1.6], IN: 0.35, OUT: 0.45, WOBBLE: 10, WOB_K: 0.4, COOL: 1.4, COOL_K: 0.4 },
+    // TURBOS ao soltar (1 Mini-Turbo, 2 Super Mini-Turbo, 3 Ultra Mini-Turbo): SHARE = velocidade alvo (fração do
+    // caminho entre a máxima e o turbo cheio, BOOST_TOP x máxima), DUR = duração (s), RAMP = tempo da entrada do empurrão
+    // (s, sem tranco), PULL = quão forte puxa até o alvo (por segundo)
+    BOOST: [null,
+      { SHARE: 0.28, DUR: 0.8, RAMP: 0.16, PULL: 6 },
+      { SHARE: 0.61, DUR: 1.3, RAMP: 0.2, PULL: 6 },
+      { SHARE: 1.0, DUR: 1.9, RAMP: 0.24, PULL: 6.5 }]
   },
 
   // ---------- inteligência artificial ----------

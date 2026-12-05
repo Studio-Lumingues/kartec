@@ -380,7 +380,7 @@
     <header><h2 id="howTitle">Como jogar</h2><button class="close" type="button" data-close aria-label="Fechar"><span class="ic" data-ic="close"></span></button></header>
     <div id="how">
       <p><b>Acelerar</b> W ou <span class="ic" data-ic="up"></span> · <b>Ré</b> S ou <span class="ic" data-ic="down"></span> · <b>Virar</b> A/D ou <span class="ic" data-ic="left"></span><span class="ic" data-ic="right"></span></p>
-      <p><b>Drift</b>: segure <b>Espaço</b> (ou <b>Shift</b>) <b>enquanto vira</b> com A/D ou <span class="ic" data-ic="left"></span><span class="ic" data-ic="right"></span>. Sem virar, o drift não liga. Para dentro fecha o arco, para fora abre. Solte com faísca azul ou laranja para ganhar o mini-turbo; logo depois de um mini-turbo a próxima carga demora mais.</p>
+      <p><b>Drift</b>: segure <b>Espaço</b> (ou <b>Shift</b>) <b>enquanto vira</b> com A/D ou <span class="ic" data-ic="left"></span><span class="ic" data-ic="right"></span>. Sem virar, o drift não liga. Para dentro fecha o arco e carrega mais rápido, para fora abre. As faíscas mudam de cor com a carga: <b>azul</b> (Mini-Turbo), <b>laranja</b> (Super Mini-Turbo) e <b>roxa</b> (Ultra Mini-Turbo). Solte para o turbo: quanto mais carga, mais forte e mais longo. Ziguezague no direcional atrasa a carga.</p>
       <p><b>Largada turbo</b>: acelere logo depois do “1”. Antes do “2”, perde o impulso.</p>
       <p><b>Vácuo</b>: fique colado atrás do rival por um segundo e ganhe um empurrão.</p>
       <p><b>Grau</b> (só na moto): segure <b>Ctrl</b> numa reta. Empinada, a moto fica 6% mais rápida, mas vira menos e não derrapa.</p>
@@ -663,19 +663,20 @@
   check();
 })();
 </script>
-<script src="js/core/config.js?v=202612052100"></script>
+<script src="js/core/config.js?v=202612060100"></script>
 <script src="js/interface/icons.js?v=202610300000"></script>
-<script src="js/core/audio.js?v=202610300000"></script>
+<script src="js/core/audio.js?v=202612060100"></script>
 <script src="js/mundo/textures.js?v=202610312900"></script>
 <script src="js/mundo/toon.js?v=202611110100"></script>
-<script src="js/jogo/kart.js?v=202612052100"></script>
+<script src="js/jogo/drift.js?v=202612060100"></script>
+<script src="js/jogo/kart.js?v=202612060100"></script>
 <script src="js/models/materials.js?v=202611091700"></script>
 <script src="js/models/glb.js?v=202611091700"></script>   <!-- carrega os modelos novos: kart, motoca, menino e menina (assets/*.glb) -->
 <script src="js/models/pilot.js?v=202611030100"></script>
 <script src="js/models/karts.js?v=202612040200"></script>
 <script src="js/models/lod.js?v=202612040200"></script>   <!-- níveis de detalhe (LOD) dos karts rivais -->
 <script src="js/jogo/custom.js?v=202611030900"></script>
-<script src="js/jogo/ai.js?v=202610300000"></script>
+<script src="js/jogo/ai.js?v=202612060100"></script>
 <script src="js/mundo/sunflare.js?v=202611061600"></script>
 <script src="js/mundo/tracks.js?v=202612051800"></script>
 <script src="js/mundo/warp.js?v=202612051800"></script>
@@ -689,15 +690,15 @@
 <script src="js/mundo/pines.js?v=202610312300"></script>
 <script src="js/mundo/props.js?v=202612040200"></script>
 <script src="js/mundo/scenery.js?v=202612040200"></script>
-<script src="js/online/net.js?v=202610300000"></script>
+<script src="js/online/net.js?v=202612060100"></script>
 <script src="js/online/online.js?v=202612052100"></script>
 <script src="js/interface/logo.js?v=202610300000"></script>
 <script src="js/interface/logo3d.js?v=202611110100"></script>   <!-- KARTEC da logo em 3D (assets/models/karttec_logo.glb) -->
 <script src="js/opening.js?v=202611010200"></script>   <!-- cutscene de abertura: drift em dupla, salto em câmera lenta e logo KARTEC -->
-<script src="js/interface/ui.js?v=202612052100"></script>
-<script src="js/interface/speedo3d.js?v=202610300000"></script>
+<script src="js/interface/ui.js?v=202612060100"></script>
+<script src="js/interface/speedo3d.js?v=202612060100"></script>
 <script src="js/interface/settings.js?v=202612052100"></script>
-<script src="js/interface/patchnotes.js?v=202612052100"></script>
+<script src="js/interface/patchnotes.js?v=202612060100"></script>
 <script src="js/mundo/sky.js?v=202611110100"></script>   <!-- céu, sol/lua e nuvens: o MESMO no jogo e no lobby -->
 <script src="js/interface/showroom.js?v=202611110100"></script>   <!-- vitrine 3D: pátio + showroom da Garagem (cenário por código, sem .glb) -->
 <script src="js/interface/garage.js?v=202611110100"></script>
@@ -706,8 +707,8 @@
 <script src="js/mundo/smoke.js?v=202610305800"></script>   <!-- fumaça fofa realista do jogo todo (escapamento, drift, poeira, giro da banana) -->
 <script src="js/jogo/items.js?v=202612051800"></script>   <!-- caixas de item, banana e dinossauro (tecla E) -->
 <script src="js/mundo/postfx.js?v=202612040200"></script>   <!-- acabamento da imagem da corrida (contorno, brilho, cor, FXAA) -->
-<script src="js/core/main.js?v=202612052100"></script>
-<script src="js/interface/gamepad.js?v=202612052100"></script>   <!-- controle (gamepad): corrida, menus, garagem, sala, pausa e pódio; vibração -->
+<script src="js/core/main.js?v=202612060100"></script>
+<script src="js/interface/gamepad.js?v=202612060100"></script>   <!-- controle (gamepad): corrida, menus, garagem, sala, pausa e pódio; vibração -->
 <script src="js/interface/cursor.js?v=202611051000"></script>
 </body>
 </html>

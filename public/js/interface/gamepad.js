@@ -303,7 +303,9 @@
       // vibração nos eventos do kart do jogador (main.js chama Game.onKartEvent na hora, então dá para envolver)
       if (window.Game && typeof Game.onKartEvent === 'function') {
         const orig = Game.onKartEvent;
-        Game.onKartEvent = function (ev, isPlayer) { if (isPlayer && RUMBLE[ev]) { const r = RUMBLE[ev]; Pad.rumble(r[0], r[1], r[2]); } return orig.apply(this, arguments); };
+        // turbo e níveis do drift: quanto maior o nível, mais forte e mais longa a vibração
+        Game.onKartEvent = function (ev, isPlayer, arg) { if (isPlayer && RUMBLE[ev]) { const r = RUMBLE[ev], lv = (ev === 'miniTurbo' || ev === 'driftLevel') ? Math.max(1, Math.min(3, arg || 1)) : 1, m = 0.7 + 0.3 * lv;
+          Pad.rumble(Math.min(1, r[0] * m), Math.min(1, r[1] * m), r[2] * (0.8 + 0.2 * lv)); } return orig.apply(this, arguments); };
       }
       requestAnimationFrame(t => this.loop(t));
     }

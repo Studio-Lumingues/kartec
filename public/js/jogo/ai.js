@@ -45,7 +45,10 @@
       // alvo à frente
       const look = Math.round(B.LOOKAHEAD + Math.abs(k.speed) / 8), ti = (k.idx + look) % N;
       const lat = Math.max(-(tr.W - 2), Math.min(tr.W - 2, wp[ti].lat + this.avoid)), tgt = tr.side(ti, lat, 0);
-      const desired = Math.atan2(tgt.x - k.pos.x, tgt.z - k.pos.z), diff = wrapA(desired - k.ang);
+      // no drift o bico aponta para dentro da curva (ângulo de derrapagem físico, drift.js): o bot mira pelo rumo, com só
+      // um quarto do ângulo do bico (antes o bico quase não se separava do rumo e a mira era calibrada assim)
+      const head = k.drifting ? k.mvAng + wrapA(k.ang - k.mvAng) * 0.25 : k.ang;
+      const desired = Math.atan2(tgt.x - k.pos.x, tgt.z - k.pos.z), diff = wrapA(desired - head);
       let steer = Math.max(-1, Math.min(1, diff * 2.8));
       // curvatura média adiante (para drift e para aliviar o acelerador)
       let cs = 0, cmax = 0; for (let j = 2; j < 22; j++) { const c = wp[(k.idx + j) % N].curv; cs += c; cmax = Math.max(cmax, Math.abs(c)); }
