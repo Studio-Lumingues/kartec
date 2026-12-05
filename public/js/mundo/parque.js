@@ -4,12 +4,14 @@
 // Chamado pelo tracks.js no lugar do buildClassic (recebe as ferramentas do construtor em ctx). Monta:
 //  * os dois ATALHOS DE SALTO (def.skycuts): rampa na beira da pista -> ponte vermelha sobre o lago de carpas /
 //    passarela sobre o jardim zen. Quem pula com embalo e reto cai no deque; quem pula fraco cai na água/areia;
-//  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, a curva compensada e a MURALHA DO DRAGÃO
-//    (wallride do 2º hover: costas de escamas e arcobotantes), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
+//  * os trechos de HOVER (def.warp, girados pelo warp.js): elevado com pilares, a curva compensada e a ESPIRAL DO DRAGÃO
+//    (2º hover: uma volta inteira que sobe em volta da TORRE DO DRAGÃO e cruza por cima da própria pista; os pilares que
+//    cairiam em cima da pista de baixo não são postos), linhas de luz e os pilares-pula-pula (def.bumpers) que dão turbo;
 //  * cenário: portais torii sobre a pista, lanternas de papel (poucos cordões perto da largada e da rua do festival),
 //    pagodes, cerejeiras, bambus, roda-gigante, barraquinhas, lanternas de pedra, bandeiras nobori, koinobori, guarda-sóis
 //    de papel, carpas no lago e pétalas caindo. Cores quentes, sem exagero.
-//  * a cidade em volta (castelo, templo, vila, prédios, floresta de bambu e garças) fica no parque-vila.js.
+//  * a cidade em volta (castelo, templo, vila, prédios, floresta de bambu e garças) fica no parque-vila.js e o FUNDO DISTANTE
+//    (panorama pintado de montanhas, cidade e mata, como um PNG em volta da câmera) no parque-fundo.js.
 // Devolve { terrain, waterTest } (o chão fora do asfalto e a água), como o buildClassic.
 // =====================================================================================
 (function () {
@@ -165,6 +167,9 @@
 
     // ---------- pilares do elevado ----------
     { const geo = new THREE.CylinderGeometry(1, 1.15, 1, 10), baseG = new THREE.BoxGeometry(1, 1, 1), ringG = new THREE.TorusGeometry(1, 0.12, 5, 16), wp = V3(0, 0, 0);
+      // a pé do pilar cairia em cima de OUTRO trecho da pista (a Espiral do Dragão passa por cima da reta de entrada)?
+      const onRoad = (x, z, i) => { for (let j = 0; j < N; j++) { const d = Math.abs(((j - i) % N + N + N / 2) % N - N / 2); if (d < 40) continue;
+        if (Math.hypot(S[j].x - x, S[j].z - z) < W + CB + 3) return true; } return false; };
       // pilar laqueado: base de pedra, anéis dourados, capitel dourado e mísula (bloco que segura a laje)
       const pillar = (x, z, top, r) => { const m = new THREE.Mesh(geo, M.redDark); m.position.set(x, top / 2, z); m.scale.set(r, top, r); m.castShadow = true; add(m);
         const b = new THREE.Mesh(baseG, M.stone); b.position.set(x, 0.55, z); b.scale.set(r * 2.6, 1.1, r * 2.6); add(b);
@@ -174,12 +179,13 @@
       for (let i = 0; i < N; i += 11) { if (!elevated(i)) continue;
         if (WP && WP.active(i)) {
           const z = WP.zones.find(q => i >= q.a && i <= q.b); if (z && (z.tunnel || (z.kind === 'ride' && Math.abs(WP.theta(i)) > 0.5))) continue;   // parede em pé: quem segura são os arcobotantes
-          wp.copy(side(i, 0, roadY(i) - 1.9)); WP.mapNode(i, wp); if (wp.y > 2) pillar(wp.x, wp.z, wp.y, 1.6);
-        } else { const y = roadY(i) - 1.9; if (y > 0.6) { [-1, 1].forEach(sd => { const p = side(i, sd * (W - 4), 0); pillar(p.x, p.z, y, 1.15); });
+          wp.copy(side(i, 0, roadY(i) - 1.9)); WP.mapNode(i, wp); if (wp.y > 2 && !onRoad(wp.x, wp.z, i)) pillar(wp.x, wp.z, wp.y, 1.6);
+        } else { const y = roadY(i) - 1.9; if (y > 0.6) { const ps = [-1, 1].map(sd => side(i, sd * (W - 4), 0)); if (ps.some(p => onRoad(p.x, p.z, i))) continue;
+          ps.forEach(p => pillar(p.x, p.z, y, 1.15));
           if (y > 4) { const m = new THREE.Mesh(baseG, M.red), p = side(i, 0, y - 1.0); m.position.copy(p); m.scale.set(2 * (W - 4), 1.2, 1.3); m.rotation.y = Math.atan2(T[i].x, T[i].z); m.castShadow = true; add(m); } } } } }   // viga entre os dois pilares
 
     // ======================================================================
-    // MURALHA DO DRAGÃO (wallride, def.warp kind 'ride'): a pista vira uma parede de ~70°. Atrás dela: placas de escamas
+    // WALLRIDE (def.warp kind 'ride'; a antiga Muralha do Dragão, hoje nenhuma pista usa): a pista vira uma parede de ~70°. Atrás dela: placas de escamas
     // laqueadas (costas da parede), pilares na borda de baixo e ARCOBOTANTES (escoras inclinadas) até a parte alta.
     // O dragão deitado na crista, as setas de luz no asfalto e os balões ficam no parque-festa.js
     // ======================================================================
@@ -225,7 +231,7 @@
         [1.0, 2.6].forEach(y => { const rr = new THREE.Mesh(ring, M.gold); rr.rotation.x = Math.PI / 2; rr.position.y = y; inner.add(rr); });
         const t = new THREE.Mesh(top, topM); t.position.y = 3.4; t.scale.set(1, 0.8, 1); inner.add(t);
         if (WP) { const q = WP.quatAt(k, new THREE.Quaternion()); WP.mapNode(k, g.position); g.quaternion.premultiply(q); }
-        add(g); const ob = { x: flat.x, z: flat.z, r: 1.7, bumper: true, flash: 0, inner, topM }; tr.obstacles.push(ob); bumpers.push(ob);
+        add(g); const ob = { x: flat.x, z: flat.z, y: roadY(k), r: 1.7, bumper: true, flash: 0, inner, topM }; tr.obstacles.push(ob); bumpers.push(ob);
         const gl = ctx.glowSpr(0xffa040, 9, 0.5); const gp = side(k, lat, roadY(k) + 3.4); if (WP) WP.mapNode(k, gp); gl.position.copy(gp); ob.glow = gl; });
       if (bumpers.length) tr.animated.push((t, dt) => bumpers.forEach((b, n) => { b.flash = Math.max(0, b.flash - dt * 2.5);
         const s = 1 + 0.35 * b.flash * Math.sin(b.flash * 18) + 0.03 * Math.sin(t * 4 + n); b.inner.scale.set(s, 1 + 0.2 * b.flash, s);
@@ -238,9 +244,10 @@
     function lanternAt(x, y, z, s, glowBig, q, c) { lanterns.push({ x, y, z, s, q, c: c || LCOL[lanterns.length % LCOL.length] }); const gl = ctx.glowSpr(0xffa050, 8, 0.4); gl.position.set(x, y, z); gl.userData.lampScale = (glowBig ? 0.5 : 0.32) * s; tr.lamps.push(gl); }
     // fileiras de lanternas penduradas entre postes, nos dois lados da pista
     const dI = (a, b) => Math.abs(((a - b) % N + N + N / 2) % N - N / 2);
-    const TORII = [96, 489, 694, 847], nearTorii = i => TORII.some(t => dI(i, t) < 3);
-    // poucos cordões (antes eram ~130 varais pela pista inteira): só na reta da largada e na rua das barraquinhas
-    const OVER = [50, 516, 781];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
+    const TORII = [96, 499, 906, 1024], nearTorii = i => TORII.some(t => dI(i, t) < 3);
+    // poucos cordões (antes eram ~130 varais pela pista inteira): só na rua das barraquinhas. Na largada ficou só UM cordão
+    // atravessando a pista (as duas fileiras de varais dos lados da largada saíram: era lanterna demais na tela)
+    const OVER = [50, 526, 958];   // cordões de lanternas atravessando a pista (postes altos no lugar dos da fileira)
     const lanternRow = (a, b, every, sides) => { const posts = [];
       for (let i = a; i <= b; i += every) { const k = wrapI(i); if (elevated(k) || nearTorii(k) || OVER.includes(k)) continue; (sides || [-1, 1]).forEach(sd => { const p = side(k, sd * (W + CB + 3.2), 0); if (inCutArea(p.x, p.z)) return; posts.push({ p, sd, i }); }); }
       const geo = new THREE.CylinderGeometry(0.22, 0.28, 1, 6);
@@ -249,7 +256,7 @@
         const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(V3(A.p.x + (B.p.x - A.p.x) * t, 7.8 - Math.sin(Math.PI * t) * 1.6, A.p.z + (B.p.z - A.p.z) * t)); }
         const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.05, 4, false), M.ink); add(cord);
         [0.25, 0.5, 0.75].forEach(t => { const p = pts[Math.round(t * 12)]; lanternAt(p.x, p.y - 1.0, p.z, 0.9); }); } };
-    lanternRow(8, 62, 9); lanternRow(683, 737, 9, [1]);
+    lanternRow(868, 920, 9, [1]);
 
     // ======================================================================
     // PORTAIS TORII sobre a pista
@@ -400,8 +407,23 @@
     const spot = (i, sd, d, r) => { const p = side(wrapI(i), sd * d, 0); return distTrack(p.x, p.z) > W + CB + r && isFree(p.x, p.z, r) && !inCutArea(p.x, p.z) ? p : null; };
     const faceTrack = (p, i) => { const s = S[wrapI(i)]; return Math.atan2(s.x - p.x, s.z - p.z); };
     { const q = spot(36, 1, W + 95, 30) || spot(20, 1, W + 120, 30); if (q) ferris(q.x, q.z, faceTrack(q, 36) + Math.PI / 2); }
-    [[312, -1, 110, 5, 1.25], [546, 1, 90, 4, 1.05], [638, -1, 120, 5, 1.2], [819, 1, 95, 3, 1], [150, 1, 90, 3, 0.9]].forEach(([i, sd, d, tiers, sc]) => { const q = spot(i, sd, W + d, 16 * sc) || spot(i, sd, W + d + 40, 16 * sc); if (q) pagoda(q.x, q.z, tiers, sc, faceTrack(q, i)); });
+    [[312, -1, 110, 5, 1.25], [556, 1, 90, 4, 1.05], [996, 1, 95, 3, 1], [150, 1, 90, 3, 0.9]].forEach(([i, sd, d, tiers, sc]) => { const q = spot(i, sd, W + d, 16 * sc) || spot(i, sd, W + d + 40, 16 * sc); if (q) pagoda(q.x, q.z, tiers, sc, faceTrack(q, i)); });
     for (let k = 0; k < 6; k++) { const i = 6 + k * 9, q = spot(i, 1, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); }
+    // TORRE DO DRAGÃO: pagode de 7 andares (~85 m) no meio da Espiral do Dragão, num terraço redondo de pedra com lanternas. Fica no
+    // ponto do miolo da volta mais longe da pista; o dragão gigante enrolado nela (e a pérola no topo) ficam no parque-festa.js
+    { const zs = WP && WP.zones.find(z => z.spiral);
+      if (zs) { let cx = 0, cz = 0, n = 0; for (let i = zs.a; i <= zs.b; i++) { const s = S[wrapI(i)]; cx += s.x; cz += s.z; n++; } cx /= n; cz /= n;
+        let best = { x: cx, z: cz, d: distTrack(cx, cz) };
+        for (let dx = -40; dx <= 40; dx += 4) for (let dz = -40; dz <= 40; dz += 4) { const d = distTrack(cx + dx, cz + dz); if (d > best.d) best = { x: cx + dx, z: cz + dz, d }; }
+        const ry = Math.atan2(S[wrapI(zs.a)].x - best.x, S[wrapI(zs.a)].z - best.z), sc = 1.75;
+        // terraço: dois degraus redondos de pedra (y = centro de cada degrau) com friso dourado
+        [[27, 0.6, 0.3], [22, 1.2, 0.9]].forEach(([r, h, y]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.6, h, 40), M.stone); m.position.set(best.x, y, best.z); m.receiveShadow = true; add(m); });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(22.2, 0.35, 6, 64), M.gold); ring.rotation.x = Math.PI / 2; ring.position.set(best.x, 1.52, best.z); add(ring);
+        pagoda(best.x, best.z, 7, sc, ry);
+        for (let k = 0; k < 8; k++) { const a = ry + k / 8 * Math.PI * 2 + Math.PI / 8; stoneLantern(V3(best.x + Math.sin(a) * 29.5, 0, best.z + Math.cos(a) * 29.5)); }
+        tr.dragonTower = { x: best.x, z: best.z, H: 48 * sc, clear: best.d - W - CB };
+        reserve(best.x, best.z, 30);
+        console.info('[parque] torre do dragão a ' + best.d.toFixed(0) + ' m da pista'); } }
 
 
     // ======================================================================
@@ -425,12 +447,12 @@
         const yAt = t => H - 0.4 - Math.sin(Math.PI * t) * 2.2, pts = [];
         for (let j = 0; j <= 16; j++) { const t = j / 16; pts.push(V3(A.x + (B.x - A.x) * t, yAt(t), A.z + (B.z - A.z) * t)); }
         add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.06, 4, false), M.ink));
-        for (let j = 1; j <= 7; j++) { const t = j / 8; lanternAt(A.x + (B.x - A.x) * t, yAt(t) - 1.1, A.z + (B.z - A.z) * t, 1.0, false, null, j % 2 ? 0xe2492f : 0xf3ead8); } }); }
+        for (let j = 1; j <= 5; j++) { const t = j / 6; lanternAt(A.x + (B.x - A.x) * t, yAt(t) - 1.1, A.z + (B.z - A.z) * t, 1.0, false, null, j % 2 ? 0xe2492f : 0xf3ead8); } }); }
     // mais lanternas de pedra na beira da pista (fora dos trechos elevados)
     for (let i = 4, n = 0; i < N; i += 21, n++) { const k = wrapI(i); if (elevated(k) || (WP && WP.hoverAt(k))) continue;
       const q = spot(k, n % 2 ? 1 : -1, W + CB + 8.5, 2.5); if (q) { stoneLantern(q); reserve(q.x, q.z, 2.5); } }
     // mais barraquinhas do festival
-    [[472, -1], [485, -1], [705, 1], [717, 1], [839, -1], [851, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); });
+    [[482, -1], [495, -1], [883, 1], [894, 1], [1016, -1], [1028, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 16, 4); if (q) stall(q.x, q.z, faceTrack(q, i), [0xd8432f, 0xe9a23b, 0x3f7f86][k % 3]); });
 
     // bandeiras NOBORI (faixas verticais de pano) em fila na beira das retas
     { const mk = (cloth, band) => mergeColored([
@@ -441,7 +463,7 @@
         { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(0.04, 4.4, 0.8, 0, Math.PI / 2, 0) },
         { g: new THREE.CircleGeometry(0.42, 12), col: band, m: M4(-0.04, 4.4, 0.8, 0, -Math.PI / 2, 0) }]);
       const vars = [mk(0xc0392b, 0xf3ead8), mk(0xf3ead8, 0xc0392b), mk(0x2f4f7f, 0xd9a441), mk(0xd9a441, 0x8c2a22)], lists = vars.map(() => []);
-      [[64, 118, 1], [124, 152, -1], [164, 246, -1], [458, 536, 1], [681, 735, -1], [789, 823, 1]].forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (elevated(k) || nearTorii(k)) continue;
+      [[64, 118, 1], [124, 152, -1], [164, 246, -1], [468, 546, 1], [860, 912, -1], [966, 1000, 1]].forEach(([a, b, sd]) => { for (let i = a; i <= b; i += 4) { const k = wrapI(i); if (elevated(k) || nearTorii(k)) continue;
         const p = side(k, sd * (W + CB + 6), 0); if (inCutArea(p.x, p.z) || !isFree(p.x, p.z, 0.6)) continue;
         lists[(i >> 2) % vars.length].push({ p, ry: Math.atan2(T[k].x, T[k].z) }); reserve(p.x, p.z, 1); } });
       const mat = lam(0xffffff, { vertexColors: true }), d = new THREE.Object3D();
@@ -458,7 +480,7 @@
           { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, 0.8) }, { g: new THREE.SphereGeometry(0.12, 6, 4), col: C.ink, m: M4(0.72, 0.38, -0.8) }]);
         g.scale(s, s, s); return g; };
       const geos = [carp(0x2b2327, 1.25), carp(0xd8432f, 1.0), carp(0x3f6fb0, 0.85)], mat = lam(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), fish = [];
-      [[40, -1], [212, 1], [509, -1], [723, -1], [805, 1]].forEach(([i, sd], n) => { const q = spot(i, sd, W + CB + 22, 5) || spot(i, sd, W + CB + 34, 5); if (!q) return;
+      [[40, -1], [212, 1], [519, -1], [900, -1], [982, 1]].forEach(([i, sd], n) => { const q = spot(i, sd, W + CB + 22, 5) || spot(i, sd, W + CB + 34, 5); if (!q) return;
         const H = 16, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, H, 8), M.wood); pole.position.set(q.x, H / 2, q.z); pole.castShadow = true; add(pole);
         const ball = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M.gold); ball.position.set(q.x, H + 0.4, q.z); add(ball);
         [-1, 1].forEach(sg => { const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.8), M.gold); v.position.set(q.x, H - 0.6, q.z); v.rotation.y = sg * 0.8; add(v); });
@@ -477,7 +499,7 @@
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), M.gold); tip.position.set(0, 5.04, -0.68); g.add(tip);
       add(g); reserve(x, z, 3.2); tr.obstacles.push({ x, z, r: 1.8 });
     }
-    [[22, 1], [58, 1], [138, -1], [465, -1], [497, -1], [711, 1], [815, -1], [845, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 26, 3.5); if (q) wagasa(q.x, q.z, faceTrack(q, i), [0xc0392b, 0xe9a23b, 0xd8432f, 0x3f6fb0][k % 4]); });
+    [[22, 1], [58, 1], [138, -1], [475, -1], [507, -1], [888, 1], [992, -1], [1022, -1]].forEach(([i, sd], k) => { const q = spot(i, sd, W + CB + 26, 3.5); if (q) wagasa(q.x, q.z, faceTrack(q, i), [0xc0392b, 0xe9a23b, 0xd8432f, 0x3f6fb0][k % 4]); });
     // em volta do lago e do jardim zen
     cuts.forEach(c => { for (let k = 0; k < 4; k++) { const a = 0.6 + k * 1.55, rr = 1.32, x = c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, z = c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr;
       if (distTrack(x, z) > W + CB + 6 && isFree(x, z, 3.5)) wagasa(x, z, Math.atan2(c.cx - x, c.cz - z), k % 2 ? 0xc0392b : 0xe9a23b); } });
@@ -515,22 +537,20 @@
     // ======================================================================
     // CEREJEIRAS e BAMBUS (instanciados)
     // ======================================================================
-    { const parts = [{ g: new THREE.CylinderGeometry(0.35, 0.6, 5, 7), col: C.trunk, m: M4(0, 2.5, 0, 0, 0, 0.08) },
-        { g: new THREE.CylinderGeometry(0.15, 0.3, 3, 5), col: C.trunk, m: M4(1, 5, 0, 0, 0, -0.8) }, { g: new THREE.CylinderGeometry(0.15, 0.3, 3, 5), col: C.trunk, m: M4(-0.9, 5.2, 0.3, 0.3, 0, 0.8) }];
-      [[0, 6.6, 0, 3.1], [2.3, 6.1, 0.6, 2.4], [-2.2, 6.3, -0.4, 2.5], [0.4, 7.6, 1.6, 2.1], [-0.6, 7.4, -1.8, 2.2], [1.4, 5.4, -1.7, 1.9]].forEach(([x, y, z, r], k) => {
-        const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
-        for (let v = 0; v < p.count; v++) { const h = Math.sin(p.getX(v) * 3.1 + p.getY(v) * 2.3 + p.getZ(v) * 1.7 + k) * 0.18; p.setXYZ(v, p.getX(v) * (1 + h), p.getY(v) * (0.85 + h * 0.5), p.getZ(v) * (1 + h)); }
-        g.computeVertexNormals(); parts.push({ g, col: C.sakura[k % C.sakura.length], m: M4(x, y, z), shade: yy => 0.82 + 0.28 * Math.max(0, Math.min(1, (yy - (y - r)) / (2 * r))) }); });
-      const geo = mergeColored(parts), list = [];
+    // cerejeira arredondada (js/mundo/sakura.js): tronco curvo com galhos e copa em nuvens de flores, 3 formas diferentes
+    { const VARS = window.SakuraTree ? [0, 1, 2].map(v => SakuraTree.geometry(v, { lite: LO || MID })) : null;
+      const list = [];
       const tryPut = (x, z, s) => { if (distTrack(x, z) < W + CB + 9 || !isFree(x, z, 3.5 * s) || inCutArea(x, z)) return false; list.push({ x, z, s }); return true; };
       const target = LO ? 80 : MID ? 140 : 200;
       for (let n = 0, tries = 0; n < target && tries < target * 12; tries++) { const i = Math.floor(rnd() * N), sd = rnd() < 0.5 ? -1 : 1, d = W + CB + 10 + Math.pow(rnd(), 1.6) * 110, p = side(i, sd * d, 0);
         if (tryPut(p.x + (rnd() - 0.5) * 8, p.z + (rnd() - 0.5) * 8, 0.8 + rnd() * 0.6)) n++; }
       cuts.forEach(c => { for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, rr = 1.12 + rnd() * 0.35; tryPut(c.cx + c.dir.x * Math.cos(a) * c.ea * rr + c.per.x * Math.sin(a) * c.eb * rr, c.cz + c.dir.z * Math.cos(a) * c.ea * rr + c.per.z * Math.sin(a) * c.eb * rr, 0.9 + rnd() * 0.4); } });
-      const im = new THREE.InstancedMesh(geo, M.vcol, list.length), d = new THREE.Object3D(), cc = new THREE.Color();
-      list.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, rnd() * 6.283, 0); d.scale.setScalar(o.s); d.updateMatrix(); im.setMatrixAt(k, d.matrix); im.setColorAt(k, cc.setHSL(0.97 + rnd() * 0.04, 0.5 + rnd() * 0.3, 0.92 + rnd() * 0.08));
-        tr.blockers.push({ x: o.x, y: 6 * o.s, z: o.z, r: 3.4 * o.s }); reserve(o.x, o.z, 2.2 * o.s); });
-      im.castShadow = true; im.receiveShadow = false; add(im);
+      const d = new THREE.Object3D(), cc = new THREE.Color(), byVar = (VARS || [null]).map(() => []);
+      list.forEach((o, k) => { byVar[k % byVar.length].push(o); tr.blockers.push({ x: o.x, y: 6 * o.s, z: o.z, r: 3.4 * o.s }); reserve(o.x, o.z, 2.2 * o.s); });
+      byVar.forEach((L, v) => { if (!L.length || !VARS) return; const im = new THREE.InstancedMesh(VARS[v], M.vcol, L.length);
+        L.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, rnd() * 6.283, 0); d.scale.setScalar(o.s * 0.92); d.updateMatrix(); im.setMatrixAt(k, d.matrix);
+          im.setColorAt(k, cc.setHSL(0.96 + rnd() * 0.05, 0.35 + rnd() * 0.35, 0.94 + rnd() * 0.06)); });   // tom de cada árvore (multiplica a cor por vértice)
+        im.castShadow = true; im.receiveShadow = true; add(im); });
       // pétalas caídas no chão em volta das cerejeiras
       const petal = new THREE.CircleGeometry(0.5, 5).rotateX(-Math.PI / 2), pm = new THREE.MeshLambertMaterial({ color: 0xf7c9d6, transparent: true, opacity: 0.85, depthWrite: false });
       const np = Math.min(1500, list.length * 7), pim = new THREE.InstancedMesh(petal, pm, np); let q = 0;
@@ -547,6 +567,8 @@
       list.forEach((p, k) => { d.position.copy(p); d.rotation.set(0, rnd() * 6, 0); d.scale.setScalar(0.85 + rnd() * 0.4); d.updateMatrix(); im.setMatrixAt(k, d.matrix); tr.blockers.push({ x: p.x, y: 7, z: p.z, r: 3 }); });
       im.castShadow = true; add(im); }
 
+    // fundo distante: panorama pintado de montanhas, cidade e mata em volta da câmera (js/mundo/parque-fundo.js)
+    if (window.ParqueFundo) ParqueFundo.build({ tr, add, LO, MID, rnd });
     // festival nos trechos de hover: portais do dragão, dragões voadores, balões-lanterna e fogos (js/mundo/parque-festa.js)
     if (window.ParqueFesta) { const r = ParqueFesta.build({ tr, add, S, T, N, W, CB, side, rnd, LO, MID, lanternAt, distTrack, wrapI, roadY, glowSpr: ctx.glowSpr }); tr.festa = r; }
     // lanternas de papel (todas em 2 malhas instanciadas): corpo torneado de chōchin com costelas de bambu marcadas (cor por
@@ -577,6 +599,10 @@
       const is = new THREE.InstancedMesh(sg, M.vcolI, stones.length), il = new THREE.InstancedMesh(lg, M.lantern, stones.length), d = new THREE.Object3D();
       stones.forEach((o, k) => { d.position.set(o.x, 0, o.z); d.rotation.set(0, o.ry, 0); d.updateMatrix(); is.setMatrixAt(k, d.matrix); d.position.y = 2.78; d.updateMatrix(); il.setMatrixAt(k, d.matrix); });
       is.castShadow = true; add(is); add(il); }
+
+    // obstáculos do chão (postes, barracas, casas, lanternas de pedra...) só seguram quem está perto do chão: a Espiral do
+    // Dragão passa por cima do parque. Os pilares-pula-pula usam a altura do próprio asfalto (o.y, tracks.js > obstacleHit)
+    tr.obstacles.forEach(o => { if (!o.bumper && o.lowOnly === undefined && o.y === undefined) o.lowOnly = 6; });
 
     // cenário (scenery.js) não nasce em cima de construções, atalhos e trechos girados
     const zoneNear = (x, z) => !!(WP && WP.zones.some(q => { const b = q.box; return x > b[0] - 30 && x < b[1] + 30 && z > b[2] - 30 && z < b[3] + 30; }) && WP.locate({ x, z }, null) >= 0);

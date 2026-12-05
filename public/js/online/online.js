@@ -14,7 +14,8 @@
       // opções de pista/voltas/jogadores
       const fill = (sel, items) => { sel.innerHTML = ''; items.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }); };
       const tracks = CFG.TRACKS.map((t, i) => [i, t.name]), laps = CFG.LAPS_OPTIONS.map(n => [n, n + (n > 1 ? ' voltas' : ' volta')]);
-      fill($('onTrack'), tracks); fill($('onLaps'), laps); fill($('onMax'), [2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' jogadores']));
+      fill($('onTrack'), tracks); fill($('onLaps'), laps); fill($('onSpeed'), CFG.SPEED_CLASSES.map(c => [c.id, c.label + ' · ' + UI.speedKmh(c) + ' km/h']));
+      $('onSpeed').value = UI.speedCls || CFG.SPEED_DEFAULT; fill($('onMax'), [2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' jogadores']));
       $('onLaps').value = 3; $('onMax').value = 8;
       try { $('onName').value = localStorage.getItem(KEY()) || ''; } catch (e) { }
       $('onServer').value = Net.defaultUrl(); if (/^https?:$/.test(location.protocol) || Net.configured()) $('onServer').closest('details').hidden = true;
@@ -36,6 +37,9 @@
       const setTrack = d => { if (!mine() || CFG.TRACKS.length < 2) return; const r = Net.room, n = CFG.TRACKS.length, t = (((r.track | 0) + d) % n + n) % n; r.track = t; this.paintLobbySetup(r); Net.send({ t: 'settings', track: t }); tick(); };
       $('lobbyTrackPrev').addEventListener('click', () => setTrack(-1)); $('lobbyTrackNext').addEventListener('click', () => setTrack(1));
       $('lobbyModeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (!mine() || b.disabled || b.classList.contains('on')) return; Net.send({ t: 'settings', mode: b.dataset.v }); tick(); }));
+      // classe de velocidade da sala (só o anfitrião muda; servidor antigo sem o campo = KARTEC!)
+      $('lobbySpeedSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (!mine() || b.classList.contains('on')) return; const r = Net.room;
+        r.speed = b.dataset.v; this.paintLobbySetup(r); Net.send({ t: 'settings', speed: b.dataset.v }); tick(); }));
       $('lobbyLapStep').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (!mine()) return; const r = Net.room, o = CFG.LAPS_OPTIONS, i = Math.max(0, Math.min(o.length - 1, o.indexOf(r.laps) + (+b.dataset.d)));
         if (o[i] === r.laps) return; r.laps = o[i]; this.paintLobbySetup(r); Net.send({ t: 'settings', laps: o[i] }); tick(); }));
       // lista se atualiza sozinha enquanto a aba "Entrar" está aberta
@@ -154,7 +158,7 @@
         const busy = r.state !== 'lobby', cup = r.mode === 'cup';
         const b = document.createElement('button'); b.type = 'button'; b.className = 'roomItem' + (this.selected === r.id ? ' on' : '') + (busy ? ' busy' : '') + (r.locked ? ' locked' : '');
         const where = cup ? CFG.CUP.name + ' · 3 pistas' : (CFG.TRACKS[r.track] ? CFG.TRACKS[r.track].name : '');
-        b.innerHTML = '<span class="lock" role="img" aria-label="' + (r.locked ? 'Com senha' : 'Pública') + '">' + Icon.svg(r.locked ? 'lock' : 'online') + '</span><span class="rn"><strong>' + esc(r.name) + '</strong><small>' + esc(where) + ' · ' + r.laps + (r.laps > 1 ? ' voltas' : ' volta') + (busy ? ' · correndo' : r.locked ? ' · com senha' : ' · pública') + '</small></span><span class="rp">' + r.players + '/' + r.max + '</span>';
+        b.innerHTML = '<span class="lock" role="img" aria-label="' + (r.locked ? 'Com senha' : 'Pública') + '">' + Icon.svg(r.locked ? 'lock' : 'online') + '</span><span class="rn"><strong>' + esc(r.name) + '</strong><small>' + esc(where) + ' · ' + r.laps + (r.laps > 1 ? ' voltas' : ' volta') + (r.speed ? ' · ' + esc(CFG.speedClass(r.speed).label) : '') + (busy ? ' · correndo' : r.locked ? ' · com senha' : ' · pública') + '</small></span><span class="rp">' + r.players + '/' + r.max + '</span>';
         b.dataset.id = r.id; b.addEventListener('click', () => this.pick(r));
         box.appendChild(b);
       });
@@ -182,7 +186,7 @@
       if (!name) return this.error('Dê um nome para a sala.');
       if (pass && pass.length < 3) return this.error('A senha precisa ter pelo menos 3 caracteres (ou deixe em branco para sala pública).');
       if (!(await this.ensure())) return; Net.send({ t: 'name', name: this.name() }); Net.send({ t: 'spec', spec: Custom.spec });
-      Net.send({ t: 'create', name, password: pass, mode: CFG.CUP_ENABLED === true ? $('onMode').value : 'single', max: +$('onMax').value, track: +$('onTrack').value, laps: +$('onLaps').value });
+      Net.send({ t: 'create', name, password: pass, mode: CFG.CUP_ENABLED === true ? $('onMode').value : 'single', max: +$('onMax').value, track: +$('onTrack').value, laps: +$('onLaps').value, speed: $('onSpeed').value });
     },
     // ---------- sala de espera ----------
     enterLobby(room, resumed) {
@@ -212,6 +216,8 @@
       $('lobbyModeSeg').querySelectorAll('button').forEach(b => { const on = b.dataset.v === (cup ? 'cup' : 'single'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); if (!b.classList.contains('soon')) b.tabIndex = host ? 0 : -1; });
       $('lobbyLapVal').textContent = r.laps;
       $('lobbyLapStep').querySelectorAll('button').forEach(b => { b.hidden = !host; });
+      UI.paintSpeedSeg($('lobbySpeedSeg'), r.speed || 'kartec');
+      $('lobbySpeedSeg').querySelectorAll('button').forEach(b => { b.tabIndex = host ? 0 : -1; });
     },
     renderLobby(r) {
       if (!r) return; Net.room = r;

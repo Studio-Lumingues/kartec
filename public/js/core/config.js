@@ -91,15 +91,24 @@ window.CFG = {
     { name: 'Tito Pneu',  top: 0.95 }
   ],
 
-  // ---------- velocidade dos veículos ----------
-  // SPEED_MULT multiplica a velocidade REAL de todos os karts (jogador, bots e online): máxima, ré, aceleração,
-  // freio e giro (o giro acompanha para as curvas continuarem com o mesmo traçado). O velocímetro NÃO muda:
-  // o fator de km/h é dividido pelo mesmo número, então continua mostrando ~135 km/h na máxima e 203 no turbo.
-  // Os valores abaixo em PHYS são os de base (1x); a conta é feita no fim deste arquivo.
-  SPEED_MULT: 1.8,              // era 1.5; +20% para todos os veículos
-  // TURN_MULT: quanto o giro do volante acompanha a velocidade. Com o giro subindo junto com a velocidade (1,8x) o kart
-  // ficava "nervoso", indo demais para os lados; fica no valor de antes (1,5x) e a direção volta a ser firme.
-  // Menor = direção mais pesada; igual ao SPEED_MULT = curvas com o mesmo raio de antes.
+  // ---------- velocidade dos veículos: CLASSES DE VELOCIDADE (como as cilindradas de um jogo de kart) ----------
+  // Escolhidas no "Preparar corrida" (e pelo anfitrião na sala online). mult multiplica a velocidade REAL de todos os karts
+  // (jogador, bots e online): máxima, ré, aceleração, freio e giro. Os valores em PHYS são os de base (1x); a conta é feita
+  // por CFG.setSpeedClass() no fim deste arquivo, a cada corrida.
+  //  * KARTEC! = a velocidade clássica do jogo (135 km/h na máxima e 203 no turbo cheio)
+  //  * nas classes mais calmas o velocímetro mostra a velocidade de verdade (Calmo ~80 km/h): o raio do drift é o mesmo em
+  //    metros, então devagar o arco fecha mais e o drift encaixa nas curvas; o turbo continua 1,5x a máxima da classe
+  SPEED_CLASSES: [
+    { id: 'calmo',   label: 'Calmo',   mult: 1.07, hint: 'Drift tranquilo' },
+    { id: 'regular', label: 'Regular', mult: 1.33, hint: 'Para aprender' },
+    { id: 'veloz',   label: 'Veloz',   mult: 1.57, hint: 'Ritmo forte' },
+    { id: 'kartec',  label: 'KARTEC!', mult: 1.8,  hint: 'A clássica' }
+  ],
+  SPEED_DEFAULT: 'regular',     // classe escolhida na 1ª vez (depois o jogo lembra a última)
+  SPEED_REF: 1.8,               // mult do KARTEC!: referência do velocímetro (135 km/h) e do turbo (203 km/h)
+  SPEED_MULT: 1.8,              // classe da corrida atual (CFG.setSpeedClass muda); SPEED_K = SPEED_MULT / SPEED_REF
+  // TURN_MULT: giro do volante no KARTEC!. Com o giro subindo junto com a velocidade (1,8x) o kart ficava "nervoso"; fica em 1,5x.
+  // Nas classes mais calmas o giro cai menos que a velocidade ((mult/1,8)^0,8): o kart faz curvas um pouco mais fechadas.
   TURN_MULT: 1.5,
 
   // DIREÇÃO DO JOGADOR (kart.js): RAMP = quanto o "volante" anda por segundo até o lado (4,5 = ~0,22 s até o fim);
@@ -198,33 +207,36 @@ window.CFG = {
     },
     {
       // PARQUE SAKURA: parque temático com tema asiático (js/mundo/parque.js). Dois trechos de HOVER em que a pista inclina
-      // (def.warp: curva compensada de 150° numa subida exponencial até 40 m e o WALLRIDE da Muralha do Dragão na reta longa),
-      // pilares-pula-pula que dão turbo e dois atalhos de salto (rampa na beira da pista -> ponte vermelha / passarela).
+      // (def.warp: curva compensada de 150° numa subida exponencial até 40 m e a ESPIRAL DO DRAGÃO, uma volta inteira que sobe
+      // em volta da Torre do Dragão e passa por cima da própria pista), pilares-pula-pula que dão turbo e dois atalhos de
+      // salto (rampa na beira da pista -> ponte vermelha / passarela).
       id: 'sakura', name: 'Parque Sakura', theme: 'parque',
-      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, ande na parede da Muralha do Dragão e salte para os atalhos.',
-      // N: mesmo espaçamento de ~3,9 m por nó (curvas abertas dos hovers: +47 nós em relação à versão anterior)
-      W: 20, N: 869, startIdx: 30, time: 0.72, warm: 1, festa: 1,
+      desc: 'Parque temático com cerejeiras, templos, castelo e lanternas. Suba a curva inclinada, dê a volta na Espiral do Dragão e salte para os atalhos.',
+      // N: mesmo espaçamento de ~3,9 m por nó (a Espiral do Dragão deixou a pista ~690 m mais longa)
+      W: 20, N: 1046, startIdx: 30, time: 0.72, warm: 1, festa: 1,
       // curvas ABERTAS nos hovers: a entrada do 1º hover é uma reta de 70 m (a pista gira na reta, não no meio de uma curva para o
-      // outro lado) e a curva de 150° tem raio 125 m; o grampo antes do túnel e a curva da saída também abriram
-      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',100,110],['S',70],['L',125,150],['S',301.48],['R',100,70],['S',90],['L',85,140],['S',40],['S',300],['L',120,90],['S',42.7],['R',80,80],['S',109.21],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
+      // outro lado) e a curva de 150° tem raio 125 m. ESPIRAL DO DRAGÃO: no fim da reta de 160 m a pista entra numa volta de
+      // 360° para a esquerda do piloto (raio 95 m e depois 120 m, com um trecho de raio dobrado na entrada e na saída: a curva aperta e
+      // abre aos poucos, sem tranco), sobe em volta da torre e cruza POR CIMA da reta de entrada a 26 m de altura
+      segs: [['S',260],['L',130,90],['S',170],['R',70,60],['L',85,120],['R',100,110],['S',70],['L',125,150],['S',341.48],['R',100,70],['S',90],['L',85,140],['S',160],['R',190,14],['R',95,166],['R',120,166],['R',240,14],['S',118.78],['L',115,90],['S',35.04],['R',80,80],['S',109.21],['L',50,60],['R',60,120],['L',50,60],['S',26.3],['L',95,90]],
       // relevo: plano no parque; os dois trechos de hover ficam num elevado (a pista girada não encosta no chão):
       //  * 1º hover: rampa até 10 m e, na curva de 150°, SUBIDA EXPONENCIAL 10 -> 38 m (cada vez mais íngreme), topo a 40 m e
       //    descida longa na reta
-      //  * Muralha do Dragão: elevado de 9 m na reta longa (a borda de baixo da parede fica nessa altura; a de cima chega a ~55 m)
-      elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[394,37],[412,27],[430,15],[446,5],[460,0],[540,0],[562,9],[650,9],[672,0],[799,0],[868,0]],
+      //  * Espiral do Dragão: a reta de entrada fica no chão (é ela que passa por baixo do cruzamento); a volta sobe macio
+      //    (curva S, no máx. ~9%) até 26 m, segura em cima no cruzamento e desce na reta e na curva da saída (no máx. ~12%)
+      elev: [[0,0],[120,0],[238,0],[266,10],[276,11],[286,12.3],[296,14],[306,16.1],[316,18.6],[326,21.6],[336,25.2],[346,29.6],[356,34.8],[366,40],[378,42],[396,37],[416,27],[437,15],[455,5],[470,0],[550,0],
+        [620,0],[633,0.2],[646,1.5],[659,4.2],[672,8.3],[685,13],[698,17.7],[711,21.8],[724,24.5],[737,25.8],[750,26],[794,26],[807,25.6],[820,23.3],[833,18.8],[846,13],[859,7.2],[872,2.7],[885,0.4],[898,0],[1045,0]],
       // pista que inclina (warp.js), desenhada girada em volta de um eixo rente ao asfalto (a física não muda):
       //  * 1º hover: curva compensada de 45° para DENTRO da curva de 150° (a borda de dentro fica, a de fora sobe ~35 m),
       //    entrando e saindo aos poucos em ~140 m (ease = nós)
-      //  * Muralha do Dragão: WALLRIDE na reta de 320 m. A pista gira em volta da borda esquerda e vira uma parede de 72°
-      //    (side: -1 = o lado direito sobe), sobe em ~110 m, segura ~100 m e desce antes da curva. Um dragão de jade fica
-      //    deitado na crista da parede e o pescoço dele passa por cima da pista na saída. cam: a câmera gira só 78% (a pista
-      //    fica ~16° inclinada na tela e dá para ver que se está na parede)
-      warp: [{ a: 270, b: 396, roll: 45, ease: 36, kind: 'bank' }, { a: 566, b: 648, roll: 72, ease: 28, kind: 'ride', side: -1, cam: 0.78 }],
-      // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo
-      bumpers: [[320, 7], [344, -8], [367, 4], [596, -6], [612, 7], [628, -2]],
-      pads: [[100, 6], [499, -5], [692, 0], [829, 6]],
+      //  * Espiral do Dragão: curva compensada de 24° na volta inteira, entrando e saindo bem devagar (~170 m cada)
+      warp: [{ a: 270, b: 398, roll: 45, ease: 36, kind: 'bank' }, { a: 622, b: 792, roll: 24, ease: 44, kind: 'bank', spiral: 1 }],
+      // pilares-pula-pula (só nos trechos de hover): [nó, deslocamento lateral]. Bater neles dá turbo. Na espiral ficam só na
+      // metade da volta longe do cruzamento (nada em cima nem embaixo dele)
+      bumpers: [[320, 7], [344, -8], [367, 4], [662, -6], [690, 7], [718, -4]],
+      pads: [[100, 6], [509, -5], [871, 0], [1006, 6]],
       // rampas dos atalhos (na beira da pista, mira reta): quem pula com embalo cai na ponte/passarela; quem pula fraco cai no lago/areia
-      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [761, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
+      ramps: [[157, -13, 9, 14, 2.6, 'salto'], [938, 13, 9, 14, 2.6, 'salto']],   // atalhos: rampa SEM turbo (só alcança o deque quem chega no embalo e reto)
       // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
       skycuts: [{ ramp: 0, kind: 'bridge', H: 6.6, hw: 6 }, { ramp: 1, kind: 'walk', H: 6.6, hw: 6, start: 64 }],
       itemRows: 5,
@@ -241,11 +253,20 @@ window.CFG = {
   F.POS[2] = F.POS_BASE[2] * Math.tan(30 * Math.PI / 180) / Math.tan(fov * Math.PI / 360);
 })();
 
-// aplica o SPEED_MULT (uma vez só). PHYS.BASE guarda os valores originais.
+// CLASSES DE VELOCIDADE: PHYS.BASE guarda os valores originais (1x) e CFG.setSpeedClass(id) refaz a conta para a classe
+// escolhida (main.js chama antes de montar cada corrida). O velocímetro usa sempre o fator do KARTEC! (PHYS.KMH = KMH / 1,8):
+// na classe Calmo ele mostra ~80 km/h na máxima, no KARTEC! 135.
 (function () {
-  const C = window.CFG, P = C.PHYS, m = Math.max(0.1, +C.SPEED_MULT || 1);
-  if (P.BASE) return;
-  P.BASE = { MAX: P.MAX, MAXREV: P.MAXREV, ACC: P.ACC, BRAKE: P.BRAKE, TURN: P.TURN, KMH: P.KMH, SLOPE_ACC: P.SLOPE_ACC };
-  P.MAX *= m; P.MAXREV *= m; P.ACC *= m; P.BRAKE *= m; P.TURN *= Math.max(0.1, +C.TURN_MULT || m); P.SLOPE_ACC *= m;
-  P.KMH /= m;          // velocímetro igual: (velocidade x m) x (KMH / m) = mesmo número na tela
+  const C = window.CFG, P = C.PHYS;
+  if (!P.BASE) P.BASE = { MAX: P.MAX, MAXREV: P.MAXREV, ACC: P.ACC, BRAKE: P.BRAKE, TURN: P.TURN, KMH: P.KMH, SLOPE_ACC: P.SLOPE_ACC };
+  C.speedClass = id => C.SPEED_CLASSES.find(c => c.id === id) || C.SPEED_CLASSES.find(c => c.id === C.SPEED_DEFAULT) || C.SPEED_CLASSES[0];
+  C.setSpeedClass = id => {
+    const B = P.BASE, cls = C.speedClass(id), m = Math.max(0.1, +cls.mult || 1), ref = C.SPEED_REF || 1.8;
+    C.SPEED_CLASS = cls.id; C.SPEED_MULT = m; C.SPEED_K = m / ref;
+    P.MAX = B.MAX * m; P.MAXREV = B.MAXREV * m; P.ACC = B.ACC * m; P.BRAKE = B.BRAKE * m; P.SLOPE_ACC = B.SLOPE_ACC * m;
+    P.TURN = B.TURN * (C.TURN_MULT || ref) * Math.pow(m / ref, 0.8);
+    P.KMH = B.KMH / ref;                                           // km/h de verdade (o KARTEC! continua em 135 na máxima)
+    return cls;
+  };
+  C.setSpeedClass('kartec');   // menus e vitrine: velocidade clássica até a 1ª corrida
 })();

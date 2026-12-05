@@ -461,7 +461,8 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
       // (±25); sem isso o kart "se perdia" ao sair do atalho. Só no atalho ou além do muro, para não virar atalho pela grama.
       const WL = tr.WALL || W + 36;
       if (best > (W + 10) * (W + 10) && (best > (WL - 2) * (WL - 2) || (tr.shortcuts.length && shortcutDist(p.x, p.z) < 6)))
-        for (let i = 0; i < N; i++) { const dx = S[i].x - p.x, dz = S[i].z - p.z, q = dx * dx + dz * dz; if (q < best) { best = q; bi = i; } }
+        for (let i = 0; i < N; i++) { const dx = S[i].x - p.x, dz = S[i].z - p.z, dy = typeof p.y === 'number' ? Math.max(0, Math.abs(p.y - tr.roadBase - hAt(i)) - 8) : 0, q = dx * dx + dz * dz + dy * dy * 16; if (q < best) { best = q; bi = i; } }
+      // (na busca na pista inteira a altura conta: onde a pista passa por cima dela mesma, fica no trecho da altura certa)
       // fração dentro do trecho [i, i+1]
       let i = bi, f = 0; const a = S[bi], tA = T[bi], da = (p.x - a.x) * tA.x + (p.z - a.z) * tA.z;
       if (da < 0) i = (bi - 1 + N) % N;
@@ -1171,6 +1172,7 @@ console.info('%c[tracks.js] versão mar-5 (atalhos sem os pauzinhos)', 'color:#0
     tr.obstacleHit = (p) => {
       for (const o of tr.obstacles) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), R = o.r + 1.4;
         if (o.lowOnly !== undefined && p.y > o.lowOnly) continue;
+        if (o.y !== undefined && p.y !== undefined && Math.abs(p.y - o.y) > 7) continue;   // obstáculo num elevado: só para quem está nele
         if (d < R && d > 1e-4) return { x: o.x + dx / d * R, z: o.z + dz / d * R, nx: -dx / d, nz: -dz / d, o }; }
       return null;
     };

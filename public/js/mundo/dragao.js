@@ -1,7 +1,8 @@
 // =====================================================================================
 // dragao.js — dragão chinês de festival (balão/lanterna em forma de serpente) que voa ondulando
 //
-// Usado no Parque Sakura (voando em volta da curva compensada e deitado na crista da Muralha do Dragão) e no pódio do parque.
+// Usado no Parque Sakura (voando em volta da curva compensada e enrolado na Torre do Dragão, no meio da Espiral do Dragão)
+// e no pódio do parque.
 // O corpo é uma fila de gomos (InstancedMesh) que seguem um CAMINHO dado por quem usa: a cada quadro, pose(path, t)
 // pede a posição de cada gomo (s = 0 na cabeça ... 1 na ponta do rabo) e orienta cada gomo para o seguinte, então
 // qualquer trajetória (círculo no céu, hélice em volta de um tubo) vira um dragão serpenteando.

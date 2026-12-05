@@ -50,6 +50,8 @@
     MODELS: { banana: 'assets/models/banana.glb', dino: 'assets/models/dinossauro.glb' }
   };
   const C = ITEMS_CFG;
+  // classe de velocidade da corrida (config.js): foguete e tijolo mantêm a mesma proporção em relação aos karts
+  const SK = () => (window.CFG && CFG.SPEED_K) || 1;
   const rand = (a, b) => a + Math.random() * (b - a);
   const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -995,11 +997,11 @@
           if (b.pos.y < gh) { b.pos.y = gh; b.fall.y *= -0.35; b.fall.x *= 0.6; b.fall.z *= 0.6; b.spin.multiplyScalar(0.6); }
           m.position.copy(b.pos); if (b.t > B.LIFE + 1.4) { const i = this.bricks.indexOf(b); if (i >= 0) this.bricks.splice(i, 1); m.parent && m.parent.remove(m); }
           continue; }
-        if (!tg || tg.gone || tg.finished || b.t > B.LIFE) { b.fall = b.dir.clone().multiplyScalar(B.SPEED * 0.3); b.fall.y = 2; continue; }
+        if (!tg || tg.gone || tg.finished || b.t > B.LIFE) { b.fall = b.dir.clone().multiplyScalar(B.SPEED * SK() * 0.3); b.fall.y = 2; continue; }
         // voa direto no alvo (persegue no chão, como o casco vermelho) com um arco por cima
         _d.set(tg.pos.x - b.flat.x, 0, tg.pos.z - b.flat.z); const dist = _d.length();
         if (dist > 1e-3) { _d.divideScalar(dist); b.dir.lerp(_d, Math.min(1, dt * 9)).normalize(); }
-        b.flat.addScaledVector(b.dir, Math.min(dist, B.SPEED * dt));
+        b.flat.addScaledVector(b.dir, Math.min(dist, B.SPEED * SK() * dt));
         const prog = Math.max(0, Math.min(1, 1 - dist / b.d0)), base = tg.pos.y + 1.0 + (b.owner.pos.y + 1.8 - tg.pos.y - 1.0) * (1 - prog);
         b.pos.set(b.flat.x, base + Math.sin(prog * Math.PI) * B.ARC, b.flat.z); m.position.copy(b.pos);
         const dx = tg.pos.x - b.pos.x, dz = tg.pos.z - b.pos.z, dy = tg.pos.y + 0.9 - b.pos.y;
@@ -1018,7 +1020,7 @@
       if (!this.group) return; const tr = this.tr, N = tr.N, seg = tr.length / N, fx = Math.sin(k.ang), fz = Math.cos(k.ang);
       const mesh = make('rocket'); this.group.add(mesh);
       const n = tr.nearest(k.pos, k.idx), pos = new THREE.Vector3(k.pos.x + fx * 2.5, k.pos.y + C.ROCKET.HEIGHT, k.pos.z + fz * 2.5);
-      const r = { id, owner: k, target, mesh, t: 0, pos, vel: new THREE.Vector3(fx, 0, fz).multiplyScalar(C.ROCKET.SPEED), prog: k.progress + 2.5 / seg, lat: n.lat, homing: false, puffAcc: 0, beep: 0 };
+      const r = { id, owner: k, target, mesh, t: 0, pos, vel: new THREE.Vector3(fx, 0, fz).multiplyScalar(C.ROCKET.SPEED * SK()), prog: k.progress + 2.5 / seg, lat: n.lat, homing: false, puffAcc: 0, beep: 0 };
       mesh.position.copy(pos); mesh.rotation.y = k.ang; this.rockets.push(r);
       // a bazuca aparece no ombro do piloto e dá um coice
       try { this.bazookaFx(k); } catch (e) { }
@@ -1075,7 +1077,7 @@
         if (r.t > R.FUEL) { this.explode(r, false); if (r.owner && r.owner.isPlayer) this.netSend({ k: 'boomr', id: r.id }); continue; }   // acabou o combustível: estoura no ar
         if (!r.homing) {
           // segue o traçado da pista (não atravessa o miolo das curvas) e vai se alinhando com a faixa do alvo
-          r.prog += R.SPEED * dt / seg;
+          r.prog += R.SPEED * SK() * dt / seg;
           let tLat = r.lat * 0.98;
           if (tg) { const along = (tg.progress - r.prog) * seg; try { tLat = tr.nearest(tg.pos, tg.idx).lat; } catch (e) { }
             if (along < R.HOME) r.homing = true; }
@@ -1083,11 +1085,11 @@
           const u = ((st + r.prog) % N + N) % N, i0 = Math.floor(u), f = u - i0, a = tr.side(i0, r.lat, 0), b = tr.side((i0 + 1) % N, r.lat, 0);
           const gy = (tr.hAt ? tr.hAt(u) : 0) + (tr.roadBase || 0) + R.HEIGHT;
           _a.set(a.x + (b.x - a.x) * f, gy, a.z + (b.z - a.z) * f);
-          r.vel.subVectors(_a, r.pos).divideScalar(Math.max(dt, 1e-3)); if (r.vel.lengthSq() < 1) r.vel.set(Math.sin(r.mesh.rotation.y), 0, Math.cos(r.mesh.rotation.y)).multiplyScalar(R.SPEED);
+          r.vel.subVectors(_a, r.pos).divideScalar(Math.max(dt, 1e-3)); if (r.vel.lengthSq() < 1) r.vel.set(Math.sin(r.mesh.rotation.y), 0, Math.cos(r.mesh.rotation.y)).multiplyScalar(R.SPEED * SK());
           r.pos.copy(_a);
         } else {
           // perseguição: vira na direção do alvo (giro limitado) e acelera um pouquinho
-          const sp = R.SPEED * 1.05, dir = _a.copy(r.vel).normalize();
+          const sp = R.SPEED * SK() * 1.05, dir = _a.copy(r.vel).normalize();
           if (tg) { _d.set(tg.pos.x - r.pos.x, tg.pos.y + 0.8 - r.pos.y, tg.pos.z - r.pos.z).normalize();
             const ang = Math.acos(Math.max(-1, Math.min(1, dir.dot(_d)))), mx = R.TURN * dt;
             if (ang > 1e-4) dir.lerp(_d, Math.min(1, mx / ang)).normalize(); }

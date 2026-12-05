@@ -307,14 +307,13 @@
         [-1, 1].forEach(sd => { mesh(new THREE.BoxGeometry(5, 0.8, 2.1), blackM, sd * 19.4, Y + 21.05, z, { rz: sd * 0.2 }); }); }   // pontas curvas para cima
       // CEREJEIRAS em volta (tronco + copa em bolas rosadas, instanciadas)
       const TREES = [[-31, -22, 1.1], [31, -22, 1.15], [-44, -5, 1], [44, -5, 1.05], [-21, -36, 0.95], [21, -36, 1], [-47, 15, 0.9], [47, 15, 0.95], [-36, 32, 0.85], [36, 32, 0.9], [0, -44, 1.2]];
-      const BL = 6, trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.95, 1, 8).translate(0, 0.5, 0), lam(0x4a2a1e), TREES.length);
-      const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), lam(0xffffff), TREES.length * BL), PINK = [0xf6c3d1, 0xf0a7bd, 0xfad5df, 0xe993ad, 0xf8cdb8];
+      // cerejeira arredondada (js/mundo/sakura.js): 3 formas, uma malha instanciada por forma (a cor por instância dá o tom)
       this.sakTrees = [];
-      TREES.forEach(([x, z, k], i) => { d.rotation.set(0, 0, 0); d.position.set(x, 0, z); d.scale.set(k, 7 * k, k); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
-        for (let b = 0; b < BL; b++) { const a = b / BL * 6.283 + i, rr = b === 0 ? 0 : 3.2 * k, sz = (b === 0 ? 5.2 : 3.8 + r() * 1.2) * k;
-          d.position.set(x + Math.cos(a) * rr, (7.6 + (b === 0 ? 2.2 : r() * 1.6)) * k, z + Math.sin(a) * rr); d.scale.set(sz, sz * 0.78, sz); d.updateMatrix(); crown.setMatrixAt(i * BL + b, d.matrix); crown.setColorAt(i * BL + b, c.set(PINK[(i + b) % PINK.length])); }
-        this.sakTrees.push({ x, z, k }); });
-      [trunk, crown].forEach(m => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = true; add(m); }); crown.instanceColor.needsUpdate = true;
+      if (window.SakuraTree) { const vm = lam(0xffffff, { vertexColors: true }), byV = [[], [], []];
+        TREES.forEach(([x, z, k], i) => { byV[i % 3].push([x, z, k]); this.sakTrees.push({ x, z, k }); });
+        byV.forEach((L, v) => { if (!L.length) return; const im = new THREE.InstancedMesh(SakuraTree.geometry(v), vm, L.length), PINK = [0xfff4f8, 0xffe4ec, 0xfff0f0];
+          L.forEach(([x, z, k], j) => { d.rotation.set(0, j * 2.1 + v, 0); d.position.set(x, 0, z); d.scale.setScalar(1.45 * k); d.updateMatrix(); im.setMatrixAt(j, d.matrix); im.setColorAt(j, c.set(PINK[(j + v) % 3])); });
+          im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.frustumCulled = false; im.castShadow = true; add(im); }); }
       // PAGODES em silhueta lá no fundo
       [[-95, -150, 1.25], [125, -128, 1]].forEach(([x, z, k]) => { let y = 0, w = 14 * k;
         for (let t = 0; t < 5; t++) { const h = 6 * k; mesh(new THREE.BoxGeometry(w * 0.62, h, w * 0.62), lam(0x5a1a24), x, y + h / 2, z); y += h;
