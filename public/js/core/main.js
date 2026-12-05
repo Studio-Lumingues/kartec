@@ -769,10 +769,10 @@
       const marks = [[1.2, 0], [2.4, 1], [3.6, 2]];
       while (c.step < marks.length && c.t >= marks[c.step][0]) {
         const lamp = marks[c.step][1], go = lamp === 2; UI.Fairy.setLamp(lamp, this.track); UI.Sfx.count(go, c.step);
-        if (c.step === 1 && Input.keys.up) c.early = true;              // acelerou já no amarelo: perde a largada turbo
+        if (c.step === 1 && Input.on('up')) c.early = true;              // acelerou já no amarelo: perde a largada turbo
         if (go) {
           this.state = 'race';
-          if (Input.keys.up && !c.early) { this.player.boostT = 1.0; this.player.speed = CFG.PHYS.MAX * 0.8; UI.Sfx.boost(); }
+          if (Input.on('up') && !c.early) { this.player.boostT = 1.0; this.player.speed = CFG.PHYS.MAX * 0.8; UI.Sfx.boost(); }
           if (!this.online) this.rivals.forEach((b, i) => { const good = Math.random() < 0.45; b.boostT = good ? 0.5 : 0; b.speed = CFG.PHYS.MAX * (good ? 0.45 : 0.18 + Math.random() * 0.14); });   // só parte do pelotão acerta a largada turbo
           setTimeout(() => UI.Fairy.leave(), 450); Cine.hide();   // "já": barras saem e o HUD volta
         }
@@ -1189,7 +1189,7 @@
       if (this.state === 'finish') { c.ang += dt * 0.6; this.orbitCam(); return; }
       c.ang += wrapA(P.mvAng - c.ang) * Math.min(1, 5 * dt);
       // C segurado: câmera vira 180° na hora (à frente do kart, olhando para trás); soltou, volta na hora
-      if (Input.keys.look && !UI.modal && (this.state === 'race' || this.state === 'countdown')) { this.lookBackCam(dt); return; }
+      if (Input.on('look') && !UI.modal && (this.state === 'race' || this.state === 'countdown')) { this.lookBackCam(dt); return; }
       if (!c.drag && !(PL.locked() && performance.now() - (c.lookT || 0) < 2500)) { c.yaw *= Math.max(0, 1 - 2 * dt); c.pitch *= Math.max(0, 1 - 2 * dt); }
       const spN = Math.min(1.3, Math.abs(P.speed) / CFG.PHYS.MAX), a = c.ang + c.yaw, dist = CAMC.DIST * c.zoom, h = (CAMC.HEIGHT * (1 - spN * 0.1) + c.pitch * 8 * CAMC.HEIGHT / 5.6) * c.zoom;   // câmera desce um pouco na velocidade
       // ---- jogos de câmera (CFG.CAMERA.FX) ----

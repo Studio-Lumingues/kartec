@@ -75,24 +75,28 @@ Quer desafiar os amigos? Abra uma **sala online** e corra com até **8 pilotos**
 
 <div align="center">
 
-| Ação | Teclado | |
-|:---|:---:|:---|
-| 🟢 **Acelerar** | <kbd>W</kbd> ou <kbd>↑</kbd> | |
-| 🔴 **Frear / Ré** | <kbd>S</kbd> ou <kbd>↓</kbd> | |
-| ↔️ **Virar** | <kbd>A</kbd> <kbd>D</kbd> ou <kbd>←</kbd> <kbd>→</kbd> | |
-| 🌀 **Drift** | <kbd>Espaço</kbd> ou <kbd>Shift</kbd> | *segure enquanto vira* |
-| 🎁 **Usar item** | <kbd>E</kbd> | *ou toque no ícone do item* |
-| 🏍️ **Dar grau** | <kbd>Ctrl</kbd> | *só na Motoca, numa reta* |
-| 👀 **Olhar para trás** | <kbd>C</kbd> | *segure* |
-| ⏸️ **Pausa** | <kbd>Esc</kbd> | *reiniciar e sair ficam aqui* |
-| 🔄 **Reiniciar corrida** | <kbd>R</kbd> | |
-| 🌙 **Avançar 3 horas** | <kbd>N</kbd> | *do dia para a noite!* |
-| 🔇 **Som liga/desliga** | <kbd>M</kbd> | |
+| Ação | Teclado | 🎮 Controle | |
+|:---|:---:|:---:|:---|
+| 🟢 **Acelerar** | <kbd>W</kbd> ou <kbd>↑</kbd> | <kbd>A</kbd> ou <kbd>RT</kbd> | |
+| 🔴 **Frear / Ré** | <kbd>S</kbd> ou <kbd>↓</kbd> | <kbd>B</kbd> ou <kbd>LT</kbd> | |
+| ↔️ **Virar** | <kbd>A</kbd> <kbd>D</kbd> ou <kbd>←</kbd> <kbd>→</kbd> | analógico ou <kbd>✚</kbd> | *no analógico, vira na medida do quanto você inclina* |
+| 🌀 **Drift** | <kbd>Espaço</kbd> ou <kbd>Shift</kbd> | <kbd>RB</kbd> | *segure enquanto vira* |
+| 🎁 **Usar item** | <kbd>E</kbd> | <kbd>LB</kbd> ou <kbd>X</kbd> | *ou toque no ícone do item* |
+| 🏍️ **Dar grau** | <kbd>Ctrl</kbd> | <kbd>✚</kbd> para cima | *só na Motoca, numa reta* |
+| 👀 **Olhar para trás** | <kbd>C</kbd> | <kbd>Y</kbd> | *segure* |
+| ⏸️ **Pausa** | <kbd>Esc</kbd> | <kbd>Start</kbd> | *reiniciar e sair ficam aqui* |
+| 🔄 **Reiniciar corrida** | <kbd>R</kbd> | *na Pausa* | |
+| 🌙 **Avançar 3 horas** | <kbd>N</kbd> | | *do dia para a noite!* |
+| 🔇 **Som liga/desliga** | <kbd>M</kbd> | | |
 
 </div>
 
 > [!TIP]
-> 🎮 **Tem controle?** Os menus também funcionam no gamepad: <kbd>✛</kbd> navega, <kbd>Start</kbd> confirma e <kbd>B</kbd> volta.
+> 🎮 **Tem controle?** O jogo inteiro funciona no controle (Xbox, PlayStation, Switch Pro e a maioria dos genéricos, por USB ou Bluetooth): é só ligar e apertar qualquer botão. As dicas na tela trocam para os botões do seu controle (✕ ○ □ △ no PlayStation) e ele **vibra** nas batidas, turbos, pousos e quando um item te acerta.
+>
+> **Nos menus:** <kbd>✚</kbd> ou o analógico andam entre os botões, <kbd>A</kbd> escolhe, <kbd>B</kbd> volta e <kbd>Start</kbd> confirma (Correr, Jogar novamente). <kbd>LB</kbd> <kbd>RB</kbd> trocam de aba ou de pista, e o analógico direito rola as listas. Na **Garagem**, andar pelas cores já pinta o veículo, <kbd>LT</kbd> <kbd>RT</kbd> trocam de veículo e o analógico direito gira e aproxima.
+>
+> Vibração e zona morta do analógico ficam em **Configurações › Controles**, junto com o mapa completo dos botões.
 
 <br>
 
@@ -425,7 +429,7 @@ Passou por uma caixa? Uma roleta gira e o item aparece no saquinho do canto da t
 Segure <kbd>Espaço</kbd> **enquanto vira** com <kbd>A</kbd>/<kbd>D</kbd>. Sem virar, o drift não liga!
 
 - Virando **para dentro**, o arco fecha.
-- Virando **para fora**, o arco abre.
+- Virando **para fora** (o direcional do lado contrário), o arco abre bastante, quase reto: é assim que você corrige um drift que vai fechar demais.
 - Solte com **faísca** para ganhar o **mini-turbo**.
 
 A **barra de turbo** ao lado do piloto enche em **3 níveis** — quanto mais cheia, mais forte e mais longo o turbo. No 3º nível você chega a **203 km/h** e as cores do velocímetro começam a girar! 🌈
@@ -491,7 +495,7 @@ Corra com seus amigos, cada um no seu computador!
 | Passo | |
 |:---:|:---|
 | **1** | No menu, clique em **🌐 Online** e escolha seu nome de piloto |
-| **2** | **Criar sala:** dê um nome, escolha a pista, a velocidade, as voltas e quantos jogadores (2 a 8). A senha é opcional! No lobby, quem criou a sala ainda pode trocar a velocidade |
+| **2** | **Criar sala:** dê um nome (ou deixe em branco: ela vira *Sala de* + seu nome), escolha a pista, a velocidade, as voltas e quantos jogadores (2 a 8). A senha é opcional! No lobby, quem criou a sala ainda pode trocar a velocidade |
 | **3** | Seus amigos clicam em **Entrar numa sala** e procuram a sala pelo nome |
 | **4** | Todo mundo marca **Estou pronto** e quem criou a sala clica em **Iniciar corrida** 🏁 |
 

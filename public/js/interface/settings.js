@@ -19,7 +19,8 @@
     ultra:    { res: '2',    shadows: 'ultra',  outlines: true,  scenery: 'ultra',  particles: 'normal', view: 'far',      postfx: 'full',   water: 'high', detail: 'high',   textures: 'full', fpsCap: '0', texRes: 'max', dof: true }
   };
   // ctl.steer: sensibilidade da direção em % (100 = o volante de antes, bem "nervoso"; 70 = padrão novo, mais firme)
-  const DEF = { vol: { master: 80, engine: 70, sfx: 80, ui: 60, amb: 50 }, ctl: { steer: 70 },
+  // ctl.dead: zona morta do analógico do controle em % (o quanto ele precisa sair do meio para virar); ctl.rumble: vibração (1/0)
+  const DEF = { vol: { master: 80, engine: 70, sfx: 80, ui: 60, amb: 50 }, ctl: { steer: 70, dead: 15, rumble: 1 },
     gfx: Object.assign({ preset: 'auto', speedFx: true, shake: true, fps: false }, PRESETS.auto) };
   const SHADOW = { off: 0, low: 512, medium: 1024, high: 2048, ultra: 4096 };
   const DENS = { min: 0.15, low: 0.35, medium: 0.65, high: 1, ultra: 1.35 };
@@ -191,6 +192,9 @@
     get g() { return this.s.gfx; },
     // direção: multiplicador do giro do volante em alta velocidade (kart.js). 0,3 = bem pesado; 1 = como era antes
     steerSens() { const v = this.s && this.s.ctl ? +this.s.ctl.steer : DEF.ctl.steer; return Math.max(0.3, Math.min(1.2, (isFinite(v) ? v : DEF.ctl.steer) / 100)); },
+    // controle (gamepad.js): zona morta do analógico (0,05..0,35) e vibração ligada
+    padDead() { const v = this.s && this.s.ctl ? +this.s.ctl.dead : DEF.ctl.dead; return Math.max(0.05, Math.min(0.35, (isFinite(v) ? v : DEF.ctl.dead) / 100)); },
+    padRumble() { return !this.s || !this.s.ctl || this.s.ctl.rumble !== 0; },
     // ---------- consultas usadas pelo jogo ----------
     autoPerf() { return this.s.gfx.preset === 'auto'; },                       // resolução adaptativa e "modo leve" automático
     fixedDpr() { const r = this.s.gfx.res; return r === 'auto' ? 0 : Math.min(parseFloat(r), Math.max(1, devicePixelRatio)); },
@@ -283,9 +287,18 @@
       $('setVol').innerHTML = vol.map(([k, t]) => '<label class="slider"><span>' + t + '</span><input type="range" min="0" max="100" step="1" data-vol="' + k + '"><output></output></label>').join('');
       // ---------- aba Controles: sensibilidade da direção ----------
       $('setCtl').innerHTML = '<label class="slider"><span>Sensibilidade da direção</span><input type="range" min="30" max="120" step="5" data-ctl="steer"><output></output></label>' +
-        '<p class="ctlHint">Menos = o kart vira com mais calma em alta velocidade e o volante "anda" até o lado em vez de virar de uma vez. 100% = como era antes.</p>';
-      $('setCtl').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { this.s.ctl[inp.dataset.ctl] = +inp.value; inp.nextElementSibling.textContent = inp.value + '%';
+        '<p class="ctlHint">Menos = o kart vira com mais calma em alta velocidade e o volante "anda" até o lado em vez de virar de uma vez. 100% = como era antes.</p>' +
+        // controle (gamepad): status, vibração, zona morta e o mapa dos botões (gamepad.js preenche #padStatus e #padMap)
+        '<section class="gGroup padSec"><h4>Controle</h4><p id="padStatus" class="padStatus"></p>' +
+        '<div class="gRow"><div class="gLbl"><b>Vibração</b><small>Batidas, turbos, itens e pousos fazem o controle tremer</small></div>' +
+        '<button type="button" class="sw" data-ctlsw="rumble" role="switch" aria-label="Vibração do controle"><i></i></button></div>' +
+        '<label class="slider"><span>Zona morta do analógico</span><input type="range" min="5" max="35" step="1" data-ctl="dead"><output></output></label>' +
+        '<p class="ctlHint">Quanto o analógico precisa sair do meio para o kart virar. Aumente se o kart virar sozinho com o controle parado.</p>' +
+        '<div id="padMap" class="padMap"></div></section>';
+      $('setCtl').querySelectorAll('input[data-ctl]').forEach(inp => inp.addEventListener('input', () => { this.s.ctl[inp.dataset.ctl] = +inp.value; inp.nextElementSibling.textContent = inp.value + '%';
         inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); this.save(); }));
+      $('setCtl').querySelectorAll('[data-ctlsw]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ctlsw; this.s.ctl[k] = this.s.ctl[k] === 0 ? 1 : 0; this.save(); this.sync();
+        if (k === 'rumble' && this.s.ctl[k] && window.Pad) Pad.rumble(0.7, 0.7, 220, true); }));   // ligou: treme um pouco para mostrar
       // ---------- aba Gráficos ----------
       // 1) Qualidade: régua com os 5 níveis (+ Automática) e uma frase dizendo o que o nível faz
       // 2) Na tela: chaves liga/desliga do dia a dia
@@ -360,7 +373,9 @@
     open(opts) { if (window.Sfx) Sfx.unlock(); this.sync(); UI.openModal('settingsModal', opts); },
     sync() {
       $('setVol').querySelectorAll('input').forEach(inp => { inp.value = this.s.vol[inp.dataset.vol]; inp.nextElementSibling.textContent = inp.value + '%'; inp.style.setProperty('--p', inp.value + '%'); });
-      if ($('setCtl')) $('setCtl').querySelectorAll('input').forEach(inp => { inp.value = this.s.ctl[inp.dataset.ctl]; inp.nextElementSibling.textContent = inp.value + '%'; inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); });
+      if ($('setCtl')) { $('setCtl').querySelectorAll('input[data-ctl]').forEach(inp => { inp.value = this.s.ctl[inp.dataset.ctl]; inp.nextElementSibling.textContent = inp.value + '%'; inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); });
+        $('setCtl').querySelectorAll('[data-ctlsw]').forEach(b => { const on = this.s.ctl[b.dataset.ctlsw] !== 0; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+        if (window.Pad && Pad.paintSettings) Pad.paintSettings(); }
       $('setGfx').querySelectorAll('[data-g]').forEach(el => { const id = el.dataset.g, cur = this.s.gfx[id];
         if (el.classList.contains('sw')) { el.classList.toggle('on', !!cur); el.setAttribute('aria-checked', !!cur); return; }
         const val = String(cur); el.querySelectorAll('button').forEach(b => { const on = b.dataset.v === val; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); });

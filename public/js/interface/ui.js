@@ -608,8 +608,8 @@
       // botões
       $('btnPlay').addEventListener('click', () => { Sfx.unlock(); this.openModal('setup'); });
       $('menu').addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest && e.target.closest('.modeTile, .utilBtn'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); });
+      // controle (gamepad): js/interface/gamepad.js (corrida, menus, garagem, sala, pausa e pódio). Mouse/toque saem do modo controle
       addEventListener('pointerdown', () => document.body.classList.remove('padMode'), true);
-      this.padInit();
       $('btnGarage').addEventListener('click', () => { Sfx.unlock(); h.onGarage(); });
       $('btnHow').addEventListener('click', () => this.openModal('howModal'));
       $('btnRace').addEventListener('click', () => { Sfx.unlock(); this.closeModal(true); h.onStart(); });
@@ -628,7 +628,7 @@
         if (/^Arrow/.test(e.code)) {
           const t = e.target, range = t && t.type === 'range', vert = e.code === 'ArrowUp' || e.code === 'ArrowDown';
           const typing = t && /INPUT|TEXTAREA|SELECT/.test(t.tagName);
-          if ((!typing || (range && vert)) && (this.modal || document.body.dataset.screen === 'menu') && this.navMove(e.code)) e.preventDefault();
+          if ((!typing || (range && vert)) && (this.modal || /^(menu|lobby|round|podium)$/.test(document.body.dataset.screen)) && this.navMove(e.code)) e.preventDefault();
           return;
         }
         if (e.repeat) return;
@@ -646,13 +646,19 @@
     // ---------- navegação por setas / controle (menus e janelas) ----------
     // escolhe o botão visível mais próximo na direção pedida (prefere os que estão na mesma linha/coluna).
     // Nos grupos de opção (modo, rival, pistas) andar para os lados já escolhe a opção; no seletor de voltas, ← diminui e → aumenta.
+    // navScope: a janela aberta ou a tela atual (menu, garagem, sala online, resultado da Copa, pódio)
+    navScope() {
+      if (this.modal) return $(this.modal).querySelector('.sheet') || $(this.modal);
+      const s = document.body.dataset.screen, id = { menu: 'menu', garage: 'garage', lobby: 'lobby', round: 'roundUI', podium: 'podiumUI' }[s];
+      const el = id && $(id); return el && !el.hidden ? el : null;
+    },
     navMove(code) {
-      const scope = this.modal ? ($(this.modal).querySelector('.sheet') || $(this.modal)) : $('menu'); if (!scope) return false;
+      const scope = this.navScope(); if (!scope) return false;
       const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[code]; if (!dir) return false;
       const [dx, dy] = dir, cur = document.activeElement;
-      const items = [...scope.querySelectorAll('button:not([disabled]), [tabindex="0"], input:not([type="hidden"]), select, summary')]
+      const items = [...scope.querySelectorAll('button:not([disabled]), [tabindex="0"], input:not([type="hidden"]):not([type="color"]), select, summary')]
         .filter(el => el.tabIndex >= 0 && !el.closest('[hidden]') && el.getClientRects().length && el.getBoundingClientRect().width > 0);
-      if (!cur || !items.includes(cur)) { const f = scope.querySelector('.modeTile, .seg button.on, .trackCard.on, .cta') || items[0]; if (f) f.focus(); return !!f; }
+      if (!cur || !items.includes(cur)) { const f = scope.querySelector('.modeTile, .seg button.on, .trackCard.on, .gSwatch.on, .cta:not([hidden])') || items[0]; if (f) f.focus(); return !!f; }
       const step = dx && cur.closest('.stepper');
       if (step) { const b = step.querySelector('[data-d="' + dx + '"]'); if (b) { b.click(); b.focus(); } return true; }
       const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;
@@ -666,35 +672,18 @@
       });
       if (!best) return true;   // na borda: fica onde está
       best.focus();
-      const grp = el => el.closest('.seg, #trackList');
-      if (dx && grp(cur) && grp(cur) === grp(best)) best.click();
+      const grp = el => el.closest('.seg, #trackList, .gSwatches, .gParts, #garageTabs');   // garagem: andar pelas cores já pinta (prévia na hora)
+      if (dx && grp(cur) && grp(cur) === grp(best)) { const k = this.focusKey(best); best.click(); if (!best.isConnected) this.refocus(k); }   // a lista foi refeita: foco no item novo
       return true;
     },
-    // controle (gamepad) só nos menus: direcional/analógico = setas, A = escolher, B = voltar, Start = Enter.
-    // Vira teclas "de mentira", então tudo o que funciona no teclado funciona no controle.
-    padInit() {
-      if (!navigator.getGamepads) return;
-      const st = { held: {}, next: {}, btn: {} };
-      const send = code => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key: code.replace('Arrow', ''), bubbles: true, cancelable: true }));
-      const loop = now => {
-        requestAnimationFrame(loop);
-        const p = [...navigator.getGamepads()].find(g => g && g.connected); if (!p) return;
-        if (document.body.dataset.screen === 'race' && !this.modal) { st.held = {}; st.btn = {}; return; }   // na corrida o controle não mexe no menu
-        const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-        const dirs = { ArrowUp: b(12) || ay < -0.5, ArrowDown: b(13) || ay > 0.5, ArrowLeft: b(14) || ax < -0.5, ArrowRight: b(15) || ax > 0.5 };
-        let used = false;
-        for (const k in dirs) {
-          if (!dirs[k]) { st.held[k] = false; continue; }
-          if (!st.held[k] || now >= st.next[k]) { send(k); st.next[k] = now + (st.held[k] ? 110 : 380); st.held[k] = true; used = true; }
-        }
-        const edge = i => { const on = b(i), was = st.btn[i]; st.btn[i] = on; return on && !was; };
-        if (edge(0)) { used = true; const a = document.activeElement; if (a && a !== document.body && a.closest && a.closest('#menu, .modal')) a.click(); else send('Enter'); }
-        if (edge(1)) { used = true; send('Escape'); }
-        if (edge(9)) { used = true; send('Enter'); }
-        if (used) document.body.classList.add('padMode');
-      };
-      requestAnimationFrame(loop);
+    // "endereço" de um botão para achar o equivalente depois que a lista é refeita (salas online, chips da garagem…)
+    focusKey(el) {
+      if (!el || !el.tagName || el === document.body) return null; if (el.id) return '#' + CSS.escape(el.id);
+      const d = el.dataset || {}, a = ['id', 'v', 'slot', 'tab', 'choice', 'd', 'g', 'ctl'].find(n => d[n] !== undefined); if (!a) return null;
+      const par = el.parentElement && el.parentElement.closest('[id]');
+      return (par ? '#' + CSS.escape(par.id) + ' ' : '') + el.tagName.toLowerCase() + '[data-' + a + '="' + CSS.escape(d[a]) + '"]';
     },
+    refocus(key) { if (!key) return false; const el = document.querySelector(key); if (!el || !el.getClientRects().length || el.closest('[hidden]')) return false; el.focus({ preventScroll: false }); return true; },
     // ---------- modais (abrem com escala + fade; foco vai para o primeiro controle) ----------
     // opts.back: modal para onde voltar ao fechar este (ex.: Configurações aberta pela Pausa volta para a Pausa)
     openModal(id, opts) {
@@ -703,7 +692,8 @@
       this._back = (opts && opts.back) || null;
       if (id === 'setup') { this.refreshTracks(); this.h.onSetupOpen && this.h.onSetupOpen(); }
       // foco na ação principal (Correr, Pronto…); sem ela, no primeiro botão
-      requestAnimationFrame(() => { const f = m.querySelector('.cta') || m.querySelector('button'); f && f.focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { const vis = el => el.getClientRects().length && !el.closest('[hidden]');   // pula botões escondidos (ex.: "Entrar" da senha)
+        const f = [...m.querySelectorAll('.cta')].find(vis) || [...m.querySelectorAll('button')].find(vis); f && f.focus({ preventScroll: true }); });
       Sfx.tone(520, 780, 0.12, 'triangle', 0.06);
     },
     closeModal(instant) {

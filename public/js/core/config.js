@@ -131,9 +131,10 @@ window.CFG = {
     // Antes: 40 / 64 / 120 m e giro de 1,6 rad/s fixo, que nas classes mais calmas fechava o drift em ~40 m.
     DRIFT_R_IN: 46,   // raio do drift segurando para dentro da curva (m)
     DRIFT_R_MID: 70,  // raio do drift sem direcional
-    DRIFT_R_OUT: 125, // raio do drift segurando para fora
+    DRIFT_R_OUT: 260, // raio do drift segurando para fora (antes 125): o direcional contrário abre bem o arco, quase reto
     DRIFT_TURN_MAX: 1.5, // giro máximo no drift (rad/s) no KARTEC!; nas outras classes cai como o TURN (ver setSpeedClass)
-    DRIFT_STEER: 5,   // quão rápido o direcional muda o arco durante o drift (por segundo; antes 7): menor = menos sensível
+    DRIFT_STEER: 5,   // quão rápido o direcional FECHA o arco durante o drift (por segundo; antes 7): menor = menos sensível
+    DRIFT_STEER_OUT: 10, // quão rápido o direcional contrário ABRE o arco (responde logo: é a correção do piloto)
     DRIFT_GRIP: 15,   // quão rápido o rumo segue o bico no drift (original: 7): maior = o kart aponta menos para dentro
     KART_RADIUS: 1.9, // raio de colisão entre karts
     // relevo (só nas pistas com elev): SLOPE_TOP = quanto a rampa muda a velocidade máxima (12% de subida -> -19%);

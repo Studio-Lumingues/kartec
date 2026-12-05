@@ -11,10 +11,17 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Drift menos fechado', items: [
-      'Segurando para dentro, o arco do drift ficou mais aberto: no Calmo e no Regular ele fechava demais e virava bem mais que o volante normal',
-      'O arco do drift agora é parecido em todas as classes de velocidade (cerca de 55 m no Calmo e 60 m no KARTEC!), e o KARTEC! ficou só um pouquinho mais aberto',
-      'O direcional muda o arco com mais calma durante o drift: dá para corrigir sem o kart dar um tranco para dentro'
+    { at: 'auto', title: 'Controle no jogo inteiro e drift menos fechado', items: [
+      'Suporte completo a controle (Xbox, PlayStation, Switch Pro e genéricos): é só ligar e apertar qualquer botão',
+      'Na corrida: A ou RT acelera, B ou LT freia, o analógico vira na medida do quanto você inclina, RB faz o drift, LB ou X usa o item, Y olha para trás, ↑ dá grau na moto e Start pausa',
+      'Nos menus: o direcional anda entre os botões, A escolhe, B volta, Start confirma e LB/RB trocam de aba ou de pista. Funciona na garagem, na sala online, na pausa e no pódio',
+      'Garagem no controle: andar pelas cores já pinta o veículo, LT/RT trocam de veículo e o analógico direito gira e aproxima',
+      'As dicas na tela mostram os botões do SEU controle (✕ ○ □ △ no PlayStation) e somem quando você volta para o teclado ou o mouse',
+      'O controle vibra nas batidas, pousos, turbos, mini-turbos e quando um item te acerta. Vibração e zona morta do analógico ficam em Configurações › Controles, com o mapa dos botões',
+      'Controle desconectou no meio da corrida: o jogo pausa sozinho. Criar sala online sem digitar nada: ela vira "Sala de <seu nome>"',
+      'Drift: segurando para dentro o arco ficou mais aberto (no Calmo e no Regular ele fechava demais) e fica parecido em todas as classes de velocidade',
+      'Drift: apertar para o lado contrário agora abre bastante o arco, quase reto, e responde na hora. É a correção quando o drift vai fechar demais',
+      'Como jogar: linha com os botões do controle; a tecla E (usar item) entrou e o grau ficou só no Ctrl'
     ] },
     { at: '2026-12-05T15:30:09-03:00', title: 'Classes de velocidade, Espiral do Dragão e horizonte com vida', items: [
       'Classes de velocidade em Preparar corrida: Calmo (80 km/h), Regular (100), Veloz (118) e KARTEC! (135). Nas mais calmas dá tempo de fazer cada drift com calma; o KARTEC! é a velocidade clássica de sempre',
