@@ -147,7 +147,9 @@
       // derrapagem
       const sp = on ? clamp(Math.abs(k.speed) / CFG.PHYS.MAX, 0, 1) : 0;
       const skid = on && (k.drifting || (Math.abs(k.steerVis || 0) > 0.6 && Math.abs(k.speed) > CFG.PHYS.MAX * 0.62 && !k.off && !k.air));
-      if (v.skid) { v.skid.g.gain.setTargetAtTime(skid ? (k.drifting ? 0.32 : 0.18) : 0, t, 0.05); v.skid.s.playbackRate.setTargetAtTime(0.85 + sp * 0.3, t, 0.1); }
+      // no drift o chiado sobe de tom e de volume com a carga (dá para "ouvir" o turbo enchendo)
+      const dl = on && k.drifting ? (k.dLevel || 0) : 0;
+      if (v.skid) { v.skid.g.gain.setTargetAtTime(skid ? (k.drifting ? 0.3 + 0.03 * dl : 0.18) : 0, t, 0.05); v.skid.s.playbackRate.setTargetAtTime(0.85 + sp * 0.3 + 0.07 * dl, t, 0.1); }
       if (v.amb) v.amb.g.gain.setTargetAtTime(active ? 0.14 : 0, t, 0.5);
       // rivais: os 3 mais próximos, cada um com o som do PRÓPRIO modelo
       const list = active && k && others ? others.filter(o => o && o.m && !o.gone) : [];
@@ -172,6 +174,17 @@
     trick() { this.play('ui-glass_002', { vol: 0.4, rate: 1.55 }); this.play('ui-pluck_002', { vol: 0.3, rate: 1.7, delay: 0.05 }); },   // manobra no ar: brilho + "tchum" agudo
     trickLand() { this.play('ui-maximize_006', { vol: 0.55, rate: 1.12 }); this.play('ui-glass_002', { vol: 0.28, rate: 1.25 }); },   // pouso com turbo da manobra
     spark(level) { this.play('ui-glass_002', { vol: 0.3, rate: level > 1 ? 1.3 : 1.0 }); },
+    // DRIFT: um som diferente para cada nível da carga e para cada turbo (sempre mais agudo e mais cheio a cada nível)
+    driftLevel(lv) {
+      if (lv >= 3) { this.play('ui-glass_002', { vol: 0.42, rate: 1.55 }); this.play('ui-select_001', { vol: 0.3, rate: 1.3, delay: 0.03 }); this.play('ui-pluck_002', { vol: 0.3, rate: 1.95, delay: 0.07 }); }
+      else if (lv === 2) { this.play('ui-glass_002', { vol: 0.36, rate: 1.25 }); this.play('ui-pluck_002', { vol: 0.28, rate: 1.4, delay: 0.04 }); }
+      else { this.play('ui-glass_002', { vol: 0.3, rate: 1.0 }); this.play('ui-tick_002', { vol: 0.25, rate: 1.1 }); }
+    },
+    miniTurbo(lv) {
+      if (lv >= 3) { this.play('ui-maximize_006', { vol: 0.62, rate: 0.78 }); this.play('jump', { vol: 0.3, rate: 0.62 }); this.play('ui-open_002', { vol: 0.3, rate: 0.7, delay: 0.05 }); this.play('ui-glass_002', { vol: 0.24, rate: 1.6, delay: 0.08 }); }
+      else if (lv === 2) { this.play('ui-maximize_006', { vol: 0.56, rate: 0.88 }); this.play('jump', { vol: 0.24, rate: 0.8 }); }
+      else this.play('ui-maximize_006', { vol: 0.48, rate: 1.0 });
+    },
     lap() { this.play('ui-confirmation_001', { vol: 0.55 }); },
     finalLap() { this.play('ui-confirmation_004', { vol: 0.6 }); this.play('cheer', { vol: 0.25 }); },
     // um trecho do som de largada por luz (o online fica sincronizado porque cada luz dispara o seu trecho)

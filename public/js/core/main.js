@@ -246,20 +246,14 @@
   // barra de turbo 3D (centro inferior): 3 seções que enchem no drift
   let boostBar = null;
   try { if (window.Speedo3D && Speedo3D.createBoostBar) boostBar = Speedo3D.createBoostBar(renderer, { el: '#boost3d' }); } catch (e) { console.error('[barra de turbo]', e); }
-  // turbo do drift: tempo de drift para encher cada seção; ganho e duração por nº de seções cheias
-  // Velocidade final do turbo por nº de seções cheias, em km/h (a mesma unidade do velocímetro):
-  //   3 seções = TOP_KMH (203). As seções menores dividem o ganho entre a velocidade normal e 203 de forma
-  //   progressiva: SHARE = fração do ganho total (0 = sem turbo, 1 = 203). Cada seção vale um pouco mais que a anterior.
-  //   Com o ganho G = 203 - velocidade normal: 1ª seção = normal + 28% de G, 2ª = normal + 61% de G, 3ª = 203.
-  const BOOST = { SECTION: 0.9, TOP_KMH: 203, SHARE: [0, 0.28, 0.61, 1], DUR: [0, 0.8, 1.3, 1.9], ZOOM: [1, 1.15, 1.32, 1] };   // ZOOM: câmera mais perto a cada seção cheia (1ª = 15%, 2ª = 32%; a 3ª volta ao normal)
+  // A carga do drift, os 3 níveis e os turbos (força e duração) são do próprio kart: js/jogo/drift.js e CFG.DRIFT.
+  // Aqui só a câmera reage: ZOOM = câmera mais perto a cada nível novo (1º = 15%, 2º = 32%; o 3º volta ao normal) e, ao
+  // soltar, ela recua um pouco (KICK por nível: a arrancada "deixa a câmera para trás").
+  const BOOST = { TOP_KMH: 203, ZOOM: [1, 1.15, 1.32, 1], KICK: [0, 0.9, 1.4, 2.0], SHAKE: [0, 0.08, 0.14, 0.24] };
   const kmhK = () => CFG.PHYS.KMH || CFG.KMH || 3.6;                    // km/h por m/s (config.js: PHYS.KMH = 2.6)
   // classes de velocidade (config.js): 203 km/h é o turbo cheio do KARTEC!; nas outras classes o turbo cheio fica na mesma
   // proporção da máxima (1,5x), em km/h de verdade (Calmo: ~120 km/h)
   const boostTop = () => { const B = CFG.PHYS.BASE || CFG.PHYS, ref = (B.MAX || 52) * (B.KMH || 2.6); return Math.max(CFG.PHYS.MAX, CFG.PHYS.MAX * BOOST.TOP_KMH / ref); };
-  const boostTarget = n => {                                            // alvo de velocidade (unidades do jogo) com n seções
-    const base = CFG.PHYS.MAX, top = boostTop();
-    return base + (top - base) * BOOST.SHARE[Math.max(0, Math.min(3, n | 0))];
-  };
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); console.warn('contexto WebGL perdido — aguardando restauração'); });
   // sem menu do botão direito em lugar nenhum do jogo (canvas, botões, painéis, modais); captura = vale antes de qualquer outro
   document.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); }, true);
@@ -500,7 +494,7 @@
       if (opts && opts.online) {
         // ONLINE: os rivais são os outros jogadores (karts de rede: só animam o estado recebido; sem IA)
         const grid = opts.online, me = grid.find(g => g.id === Net.id) || grid[0], others = grid.filter(g => g !== me);
-        this.player = new Kart(scene, Object.assign({}, this.spec), { name: 'Você', player: true, events: ev => this.onKartEvent(ev, true) });
+        this.player = new Kart(scene, Object.assign({}, this.spec), { name: 'Você', player: true, events: (ev, k, a) => this.onKartEvent(ev, true, a) });
         this.player.mapColor = this.spec.color; this.player.netId = Net.id;
         this.rivals = others.map(g => { const k = new Kart(scene, Object.assign({}, g.spec), { name: g.name, events: ev => this.onKartEvent(ev, false) }); k.netId = g.id; k.remote = true; k.mapColor = g.spec.color; k.m.group.add(nameTag(g.name, g.spec.color)); return k; });
         this.karts = [this.player].concat(this.rivals); this.ais = []; this.ai = null; this.bot = this.rivals[0] || null; this.botSpecs = this.rivals.map(k => k.spec);
@@ -515,7 +509,7 @@
       const nR = Math.max(1, (CFG.RACERS || 2) - 1), cols = this.rivalColors(this.spec.color, nR);
       this.botColor = cols[0];
       if (!this.botSpecs || this.botSpecs.length !== nR || this.botSpecs.some((b, i) => b.color !== cols[i])) this.botSpecs = cols.map(c => Custom.rivalFor(this.spec, c));
-      this.player = new Kart(scene, Object.assign({}, this.spec), { name: 'Você', player: true, events: ev => this.onKartEvent(ev, true) });
+      this.player = new Kart(scene, Object.assign({}, this.spec), { name: 'Você', player: true, events: (ev, k, a) => this.onKartEvent(ev, true, a) });
       this.player.mapColor = this.spec.color;
       this.rivals = this.botSpecs.map((sp, i) => { const R = CFG.RIVALS[i] || { name: 'Rival ' + (i + 1), top: 0.96 };
         const k = new Kart(scene, Object.assign({}, sp), { name: R.name, events: ev => this.onKartEvent(ev, false) }); k.skill = R.top; k.mapColor = sp.color; return k; });
@@ -602,12 +596,14 @@
       const opts = CFG.KART_COLORS.map(k => k.hex).filter(h => { const o = {}; new THREE.Color(h).getHSL(o); const dh = Math.min(Math.abs(o.h - hsl.h), 1 - Math.abs(o.h - hsl.h)); return dh > 0.18 || Math.abs(o.l - hsl.l) > 0.3; });
       return opts[0] || '#2a5ce8';
     },
-    onKartEvent(ev, isPlayer) {
+    onKartEvent(ev, isPlayer, arg) {
       if (ev === 'bump' && isPlayer) this.cam.shake = Math.min(0.6, this.cam.shake + 0.35);
       if (ev === 'land' && isPlayer) { const L = (CFG.CAMERA && CFG.CAMERA.FX && CFG.CAMERA.FX.LAND !== undefined) ? CFG.CAMERA.FX.LAND : 1; this.cam.dipV = (this.cam.dipV || 0) - 7 * L; }   // câmera afunda ao cair
       if (!isPlayer) return;
       const S = UI.Sfx;
-      if (ev === 'boost' || ev === 'miniTurbo') S.boost();
+      if (ev === 'miniTurbo') { if (S.miniTurbo) S.miniTurbo(arg || 1); else S.boost(); this.boostFire(arg || 1); }   // turbo do drift: som e câmera por nível
+      else if (ev === 'driftLevel') { if (S.driftLevel) S.driftLevel(arg || 1); }
+      else if (ev === 'boost') S.boost();
       else if (ev === 'spinBoost') { S.bump(6); S.boost(); this.cam.shake = Math.min(0.5, (this.cam.shake || 0) + 0.25); }   // batida que dá turbo (hover)
       else if (ev === 'hoverOn') { if (S.tone) try { S.tone(320, 880, 0.35, 'sine', 0.06); S.tone(480, 1320, 0.3, 'triangle', 0.04); } catch (e) { } }
       else if (ev === 'trick') { if (S.trick) S.trick(); }
@@ -1196,7 +1192,7 @@
       // convenção: ang crescendo = virando para a ESQUERDA; no drift para a esquerda o bico aponta mais à esquerda que o movimento (slip > 0)
       const CF = Object.assign({ ROLL: 1, SWING: 1.4, LAND: 1, AIR: 1 }, CAMC.FX || {}), live = this.state === 'race' && !P.finished;
       { const yr = c.prevAng === undefined ? 0 : Math.max(-3, Math.min(3, wrapA(c.ang - c.prevAng) / Math.max(dt, 1e-3))); c.prevAng = c.ang;
-        const slip = live && P.drifting ? Math.max(-1, Math.min(1, wrapA(P.ang - P.mvAng) / 0.35)) : 0;
+        const slip = live && P.drifting ? Math.max(-1, Math.min(1, wrapA(P.ang - P.mvAng) / 0.7)) : 0;   // ângulo físico da derrapagem (~0,28 rad neutro)
         c.driftS = (c.driftS || 0) + (slip - (c.driftS || 0)) * Math.min(1, 3.5 * dt);           // lado do drift, suavizado
         const rollT = live ? Math.max(-0.11, Math.min(0.11, yr * 0.022 * spN + c.driftS * 0.06)) * CF.ROLL : 0;
         c.roll = (c.roll || 0) + (rollT - (c.roll || 0)) * Math.min(1, 4 * dt); }
@@ -1351,64 +1347,38 @@
       el.style.transform = 'translate(' + ((v.x * 0.5 + 0.5) * innerWidth).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1) + 'px) translate(-50%, calc(-100% - 14px)) scale(' + sc.toFixed(3) + ')';
       if (el.hidden) el.hidden = false;
     },
-    // ---------------- turbo do drift (3 seções) ----------------
-    // Segurar a tecla de drift enche a barra sozinha (uma seção a cada BOOST.SECTION s, até 3).
-    // Soltar o drift dispara o turbo com a força das seções cheias (a seção pela metade se perde).
-    // Cada seção cheia dá um "soco" de zoom na câmera (15% na 1ª, 32% na 2ª); o zoom volta suave quando a barra
-    // fica cheia (3/3) ou quando o turbo acaba.
+    // ---------------- barra de turbo do drift (HUD) e câmera ----------------
+    // A energia, os níveis e o turbo ao soltar são do kart (drift.js; valem igual para jogador e bots). Aqui a barra de
+    // 3 seções só mostra a carga do kart do jogador, cada nível novo dá um "soco" de zoom na câmera e, ao soltar, a câmera
+    // recua e treme conforme o nível (boostFire, chamado pelo evento 'miniTurbo').
     boostStep(dt, inP, racing) {
       const P = this.player; if (!P) return;
       let B = this.boost;
-      if (!B || B.race !== this.race) B = this.boost = { race: this.race, charge: 0, firing: 0, fired: 0, fireT: 0, fireDur: 0, mult: 1, zoom: 1, zv: 0, zT: 1, ang: null, yaw: 0, dir: 1 };
+      if (!B || B.race !== this.race) B = this.boost = { race: this.race, charge: 0, lvl: 0, zoom: 1, zv: 0, zT: 1, ang: null, yaw: 0, dir: 1, holding: false };
       const dA = B.ang == null ? 0 : wrapA(P.ang - B.ang); B.ang = P.ang;
-      const turn = Math.abs(dA) / Math.max(dt, 1e-3);
       // lado do drift para a barra de turbo: sentido do giro do kart (+1 = direita, -1 = esquerda), com histerese
       const yawNow = Math.max(-1, Math.min(1, -dA / Math.max(dt, 1e-3) / 1.6));
       B.yaw += (yawNow - B.yaw) * Math.min(1, 10 * dt);
       if (!B.holding && Math.abs(B.yaw) > 0.18) B.dir = B.yaw > 0 ? 1 : -1;   // só acompanha o giro ANTES do drift: ao começar, o lado fica TRAVADO até soltar (a barra nunca vira no meio)
-      const live = racing && this.state === 'race' && !P.finished;
-      // teto do turbo: a física leva qualquer turbo até ~203 km/h; aqui a velocidade fica limitada ao alvo da seção disparada
-      if (B.cap) { if (P.boostT > 0 || B.firing > 0) { if (P.speed > B.cap) P.speed = B.cap; } else B.cap = 0; }
-      // disparando: puxa a velocidade até o alvo enquanto o turbo dura e a barra esvazia
-      if (B.firing > 0) {
-        B.fireT -= dt; B.firing = Math.max(0, B.fireT / B.fireDur);
-        const target = B.target;
-        if (live && P.speed > 0 && P.speed < target) P.speed += (target - P.speed) * Math.min(1, 5 * dt);
-        if (B.firing <= 0) { B.firing = 0; B.fired = 0; B.zT = 1; }
-        B.holding = false;
-        return;
-      }
-      if (!live) { B.charge = 0; B.zT = 1; B.holding = false; return; }
-      // a barra só enche com drift DE VERDADE (tecla de drift + esterço, ver Kart.update). Antes bastava segurar a
-      // tecla: em linha reta a barra enchia e soltava turbo sem curva nenhuma -> era o bug do "drift em reta".
-      const holding = P.drifting === true;
+      if (P.drifting && !B.holding) B.dir = -(P.driftDir || -B.dir);         // começou o drift: lado certo na hora (driftDir + = esquerda)
+      const live = racing && this.state === 'race' && !P.finished, holding = live && P.drifting === true;
       B.holding = holding && Math.abs(P.speed) > CFG.PHYS.MAX * 0.15;
-      if (holding) {
-        // enche enquanto o kart está derrapando: precisa estar no chão e com velocidade
-        if (!P.air && Math.abs(P.speed) > CFG.PHYS.MAX * 0.3) {
-          const before = Math.floor(B.charge);
-          B.charge = Math.min(3, B.charge + dt / BOOST.SECTION);
-          const now = Math.floor(B.charge);
-          if (now > before) this.boostSection(now);
-        }
-      } else if (B.charge > 0) {
-        const n = Math.floor(B.charge); B.charge = 0;
-        if (n > 0) this.fireBoost(n); else B.zT = 1;
-      }
+      B.charge = holding ? Drift.Charge.bar(P) : 0;
+      const lv = holding ? (P.dLevel || 0) : 0;
+      if (lv > B.lvl) this.boostSection(lv);
+      B.lvl = lv;
+      if (!holding && !P.mt) B.zT = 1;
     },
     boostSection(n) {
       const B = this.boost;
-      B.zT = BOOST.ZOOM[Math.min(3, n)];   // zoom cresce a cada seção; cheia (3/3): volta ao zoom normal
-      B.zv += 0.9 + 0.5 * n;                // "soco" do zoom, mais forte a cada seção (também na 2ª, que já está com zoom)
-      this.cam.shake = Math.min(0.6, this.cam.shake + 0.08 * n);
-      try { if (UI.Sfx.coin) UI.Sfx.coin(); } catch (e) { }
+      B.zT = BOOST.ZOOM[Math.min(3, n)];   // zoom cresce a cada nível; no 3º volta ao zoom normal
+      B.zv += 0.9 + 0.5 * n;                // "soco" do zoom, mais forte a cada nível
+      this.cam.shake = Math.min(0.6, this.cam.shake + 0.06 * n);
     },
-    fireBoost(n) {
-      const B = this.boost, P = this.player;
-      B.fired = n; B.fireDur = B.fireT = BOOST.DUR[n]; B.firing = 1; B.target = B.cap = boostTarget(n); B.mult = B.target / CFG.PHYS.MAX;
-      P.boostT = Math.max(P.boostT || 0, BOOST.DUR[n]);
-      this.cam.shake = Math.min(0.6, this.cam.shake + 0.1 * n);
-      try { UI.Sfx.boost(); } catch (e) { }
+    boostFire(n) {
+      const B = this.boost; if (!B) return; n = Math.max(1, Math.min(3, n | 0));
+      B.zT = 1; B.zv -= BOOST.KICK[n];      // câmera recua: a arrancada deixa ela um pouco para trás e ela alcança
+      this.cam.shake = Math.min(0.6, this.cam.shake + BOOST.SHAKE[n]);
     },
     // barra de turbo ao lado da cabeça do piloto: acompanha a cabeça (projetada na tela) em vez de ficar fixa embaixo
     placeBoostBar() {
@@ -1458,8 +1428,8 @@
         speedo3d.update(dt, {
           speed: P.speed < 0 ? -kmh : kmh, fill, steer,
           boost: P.boostT > 0,
-          drift: this.boost && this.boost.charge > 0 ? Math.min(3, Math.floor(this.boost.charge) + 1) : 0,
-          full: !!(this.boost && this.boost.charge >= 3 && this.boost.holding),   // barra de drift cheia (3/3): hue do velocímetro gira
+          drift: this.boost && this.boost.holding ? Math.min(4, (P.dLevel || 0) + 1) : 0,   // 1 carregando · 2 azul · 3 laranja · 4 roxo
+          full: !!(this.boost && this.boost.holding && (P.dLevel || 0) >= 3),   // Ultra Mini-Turbo carregado: hue do velocímetro gira
           airborne: !!P.air, offroad: !!(P.offroad || P.onGrass)
         });
         speedo3d.render();

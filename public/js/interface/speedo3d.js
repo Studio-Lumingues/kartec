@@ -21,7 +21,7 @@
 //   max       velocidade que enche o arco (padrão: opts.max)
 //   steer     -1 (esquerda) … 1 (direita). Sem ele, usa a rotação da câmera (opts.camera).
 //   boost     true/false ou 0…1 (turbo ativo)
-//   drift     0 nada · 1 carregando · 2 faísca azul · 3 faísca laranja
+//   drift     0 nada · 1 carregando · 2 faísca azul · 3 faísca laranja · 4 faísca roxa
 //   airborne  true quando o kart está no ar
 //   offroad   true na grama/terra (vibra mais)
 // =====================================================================================
@@ -168,7 +168,7 @@
     const knobLine = new T.Mesh(new T.SphereGeometry(0.075, 20, 14), basic(INK, { side: T.BackSide }));
     knobGroup.add(knobLine, knob); knobGroup.visible = false;   // bolinha do arco removida a pedido
     const white = col(0xffffff), pink = col(0xff7ae0);
-    const sparkCol = [col(0xffffff), col(0xffffff), col(0x3dd6ff), col(0xff8a3d)];
+    const sparkCol = [col(0xffffff), col(0xffffff), col(0x3dd6ff), col(0xff8a3d), col(0xc65cff)];
 
     // ---------- física (molas) ----------
     const BASE = { rx: -0.2, ry: -0.42, rz: 0.06 };
@@ -257,7 +257,7 @@
       knobGroup.position.set(Math.cos(ang) * 0.868, Math.sin(ang) * 0.868, segFront + 0.02);
       const sc = driftLvl >= 2 ? 1.15 + 0.12 * Math.sin(t * 24) : 1;
       knobGroup.scale.set(sc, sc, sc * 0.45);
-      knobMat.color.copy(sparkCol[clamp(driftLvl, 0, 3)]);
+      knobMat.color.copy(sparkCol[clamp(driftLvl, 0, 4)]);
 
       glowMat.opacity = boostAmt * (0.45 + 0.2 * Math.sin(t * 22));
       glow.scale.setScalar(1 + boostAmt * 0.04 + 0.02 * Math.sin(t * 17));
@@ -338,7 +338,8 @@
   }
 
   function makeBoostRig(renderer, opts) {
-    // Barra de turbo: lâmina de vidro escuro com aro branco e 3 células que enchem (amarelo → laranja → rosa).
+    // Barra de turbo: lâmina de vidro escuro com aro branco e 3 células que enchem, nas cores das faíscas do drift
+    // (azul = Mini-Turbo → laranja = Super → roxo = Ultra).
     // Movimento: a barra tem mola própria e reage ao kart (aceleração, curva, pouso, terra, turbo) e ao LADO do drift:
     // drift para a direita = barra à direita da cabeça, enchendo da esquerda para a direita;
     // drift para a esquerda = barra espelhada, à esquerda da cabeça, enchendo da direita para a esquerda.
@@ -420,7 +421,7 @@
     const tickM = mat(0xffffff, 0.07);
     for (let k = 1; k < 18; k++) { if (k % 6 === 0) continue; const x = in0x + (in3x - in0x) * k / 18; if (topY(x) - botY(x) < 0.12) continue; flat([[x - 0.012, topY(x) - 0.03], [x + 0.012, topY(x) - 0.03], [x + 0.012, botY(x) + 0.03], [x - 0.012, botY(x) + 0.03]], tickM, 0.0035); }
 
-    const COLS = [[0xfff07a, 0xffc22e], [0xffb347, 0xff6b3d], [0xff6fa8, 0xd23cff]];   // início → fim de cada célula
+    const COLS = [[0x9fe4ff, 0x3a8dff], [0xffc062, 0xff6b2a], [0xf08cff, 0xa44cff]];   // início → fim de cada célula (azul, laranja, roxo)
     const xs = [0, 1, 2, 3].map(i => in0x + (in3x - in0x) * i / 3);
     const secs = [];
     const NSEG = 14;
@@ -538,7 +539,7 @@
         stp(S.rz, -l * 0.12 + (air ? Math.sin(t * 2.3) * 0.06 * MOT : 0), h);
         stp(S.sc, 1 + boostAmt * 0.05 + rb * 0.03, h);
       }
-      kick.v += (200 * -kick.x - 15 * kick.v) * dt; kick.x += kick.v * dt;
+      for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; i < n; i++) { kick.v += (200 * -kick.x - 15 * kick.v) * h; kick.x += kick.v * h; }   // passos curtos: com FPS baixo a mola não explode
       const cf = charge / 3;
       const amp = (0.003 + fr * fr * 0.012 + (s.offroad ? 0.03 * Math.min(1, fr * 2) : 0) + boostAmt * 0.01 + cf * cf * 0.008 + rb * 0.01) * MOT;
       const nz = (Math.sin(t * 53.1) + Math.sin(t * 77.7 + 1.3)) * 0.5, ny = (Math.sin(t * 61.3 + 2) + Math.sin(t * 89.1)) * 0.5;
