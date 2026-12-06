@@ -683,6 +683,28 @@
       const shots = [];
       // tomadas FIXAS e do alto (sem travelling): só o shake suave mexe a câmera
       const fixed = (dur, x, z, hUp, look) => { const y = Math.max(gy(x, z), look.y - 2) + hUp, pos = V(x, y, z); return { dur, at: () => [pos, look] }; };
+      // TOMADAS ESCOLHIDAS À MÃO (config.js: def.showcase), para pistas em que as automáticas caem em lugar feio (embaixo do
+      // elevado, colada nas caixas de item...). Cada ponto é [nó, lateral, altura]: lateral em metros a partir do eixo da pista
+      // (> 0: esquerda do piloto) e altura em metros acima do asfalto daquele nó (a câmera nunca fica a menos de 1,5 m do chão).
+      // Um marco no lugar do nó usa a posição dele: ['torre', altura acima do chão, dx, dz] (também 'castelo', 'templo', 'lago'
+      // = lago da ponte vermelha e 'jardim' = jardim zen da passarela). dx/dz deslocam em metros (eixos do mundo).
+      // cam/look = começo da tomada; to/lookTo (opcionais) = fim: a câmera desliza devagar de um para o outro.
+      const lmk = id => { if (id === 'torre') return tr.dragonTower;
+        const c = (tr.skycuts || []).find(c => c.kind === (id === 'lago' ? 'bridge' : id === 'jardim' ? 'walk' : '')); if (c) return { x: c.cx, z: c.cz };
+        return (tr.landmarks || []).find(l => l.id === id); };
+      const pt = (q, cam) => {
+        if (!q) return null;
+        if (typeof q[0] === 'string') { const L = lmk(q[0]); if (L) return V(L.x + (q[2] || 0), q[1] || 0, L.z + (q[3] || 0)); q = [si, 0, q[1] || 0]; }
+        const i = ((q[0] % N) + N) % N, [x, z] = side(i, q[1] || 0), y = roadY(i) + (q[2] || 0);
+        return V(x, cam ? Math.max(y, gy(x, z, y) + 1.5) : y, z);
+      };
+      const custom = Array.isArray(def.showcase) && def.showcase.length ? def.showcase : null;
+      if (custom) {
+        const sum = custom.reduce((a, s) => a + (s.dur || 4), 0), k = (CFG.SHOWCASE_TOTAL || 16.6) / sum;   // total fixo: o servidor online conta com ele
+        custom.forEach(s => { const p0 = pt(s.cam, 1), l0 = pt(s.look), p1 = pt(s.to, 1) || p0, l1 = pt(s.lookTo) || l0, P_ = V(0, 0, 0), L_ = V(0, 0, 0);
+          shots.push({ dur: (s.dur || 4) * k, at: e => [P_.lerpVectors(p0, p1, e), L_.lerpVectors(l0, l1, e)] }); });
+      }
+      else {
       { // 1) do alto, ao lado de um trecho, olhando a pista seguir
         const i0 = si + N * 0.24, sd = bestSide(i0, W + 30), [x, z] = side(i0, sd * (W + 30)), j = i0 + m(40), q = S(j);
         shots.push(fixed(4.2, x, z, 18, V(q.x, roadY(j) + 1, q.z))); }
@@ -695,8 +717,9 @@
       { // 4) grid de largada visto do alto, por trás dos karts: karts na frente e o pórtico da largada ao fundo
         const pp = P.pos.clone(), t = T(si), sd = bestSide(si, 8), x = pp.x - t.x * 30 + t.z * sd * 8, z = pp.z - t.z * 30 - t.x * sd * 8;
         shots.push(fixed(4.0, x, z, 12, V(pp.x + t.x * 4, pp.y + 1, pp.z + t.z * 4))); }
+      }
       let acc = 0; shots.forEach(s => { s.t0 = acc; acc += s.dur; });
-      this.sc = { t: 0, shots, total: acc, focus: P.pos.clone(), fov0: camera.fov, fov: CFG.SHOWCASE_FOV || 30, cut: 0 };   // FOV único (sem trocas de zoom)
+      this.sc = { t: 0, shots, total: acc, focus: P.pos.clone(), fov0: camera.fov, fov: CFG.SHOWCASE_FOV || 30, cut: 0, day0: Env.dayT };   // FOV único (sem trocas de zoom)
       if (syncLeft !== undefined && this.online) { this.sc.sync = this.online.startAt - 3600; this.sc.t = Math.max(0, acc - syncLeft); }   // quem chega atrasado entra no meio
       this.state = 'showcase'; document.body.classList.add('showcase'); Cine.hide(true);
       Env.cinema(true); if (this.fill && this.fill.cinema) this.fill.cinema(true);   // qualidade máxima: sombra no mapa todo, visão longe, cenário todo com sombra
@@ -746,6 +769,7 @@
     },
     showcaseStep(dt) {
       const S = this.sc; if (S.sync) S.t = Math.max(S.t, S.total - (S.sync - Net.serverNow()) / 1000); else S.t += dt;   // online: tempo do servidor
+      Env.dayT = S.day0;   // relógio do dia parado durante o showcase: as tomadas têm a mesma luz e a largada sai na hora da pista (time)
       if (S.t >= S.total) this.endShowcase();                                              // sem pular: o showcase vai até o fim
     },
     endShowcase() {

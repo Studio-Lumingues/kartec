@@ -275,6 +275,16 @@ window.CFG = {
       // atalhos de salto: ramp = índice em ramps; kind = 'bridge' (ponte vermelha sobre o lago de carpas) ou 'walk' (passarela sobre o jardim zen)
       skycuts: [{ ramp: 0, kind: 'bridge', H: 6.6, hw: 6 }, { ramp: 1, kind: 'walk', H: 6.6, hw: 6, start: 64 }],
       itemRows: 5,
+      // apresentação antes da largada (main.js: startShowcase): tomadas escolhidas à mão em vez das automáticas, na ordem da volta.
+      // Ponto = [nó, lateral (m, > 0 = esquerda do piloto), altura (m acima do asfalto do nó)] ou [marco, altura, dx, dz].
+      // cam/look = começo, to/lookTo = fim (a câmera desliza devagar). As durações somam 16,6 s (o servidor online conta com isso)
+      showcase: [
+        { dur: 4.0, cam: ['lago', 14, -25, -130], to: ['lago', 12, -20, -112], look: ['lago', 6, 5, -10], lookTo: ['lago', 6, 5, -5] },   // ponte vermelha sobre o lago de carpas, o elevado e o dragão ao fundo
+        { dur: 4.0, cam: [345, -330, 45], to: [338, -322, 44], look: [330, 0, 12], lookTo: [336, 0, 12] },                               // curva inclinada vista de dentro, com o dragão voando
+        { dur: 4.4, cam: ['torre', 48, 220, -70], to: ['torre', 47, 222, -20], look: ['torre', 36], lookTo: ['torre', 36] },             // Torre do Dragão contra o sol, a espiral em volta
+        { dur: 4.2, cam: [35, 3.5, 2.7], to: [33, 3, 2.5], look: [22, -1, 1.2], lookTo: [22, -1, 1.2] }                                  // grid visto de frente, com o torii ao fundo
+      ],
+      preview: 'assets/tracks/sakura.webp',
       sky: { fog: 0xf3d2b0 }, fogFar: 1400
     }
   ]
