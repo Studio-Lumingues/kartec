@@ -11,7 +11,13 @@
 // =====================================================================================
 (function () {
   const NOTES = [
-    { at: 'auto', title: 'Drift novo: derrapagem de verdade e turbo em 3 níveis', items: [
+    { at: 'auto', title: 'Parque Sakura: apresentação nova e foto no cartão', items: [
+      'A apresentação antes da largada no Parque Sakura foi refeita com tomadas escolhidas a dedo, na ordem da volta: a ponte vermelha do lago de carpas, a curva inclinada com o dragão voando, a Torre do Dragão contra o sol e o grid visto de frente, com o torii ao fundo',
+      'Nada de câmera embaixo do elevado ou colada nas caixas de item: cada tomada desliza devagar e mostra o melhor do parque',
+      'O relógio do dia fica parado durante a apresentação: as tomadas saem todas na luz do pôr do sol (antes o grid já aparecia quase de noite) e a largada acontece na hora certa da pista',
+      'O cartão do Parque Sakura em Preparar corrida ganhou uma foto de verdade do mapa: a Torre do Dragão com o dragão de jade enrolado, no pôr do sol'
+    ] },
+    { at: '2026-12-05T21:57:31-03:00', title: 'Drift novo: derrapagem de verdade e turbo em 3 níveis', items: [
       'O drift agora é físico: o kart derrapa de verdade, com a traseira soltando e o bico apontando para dentro da curva enquanto ele desliza pelo arco. O direcional controla o ângulo: para dentro derrapa mais de lado, para fora endireita',
       'Entrada com pulinho e transferência de peso: a carroceria joga para fora, a traseira dá um tranco e assenta, e a aderência vai caindo aos poucos (sem mudança brusca de direção ou de velocidade)',
       'Saída suave: ao soltar, os pneus recuperam a aderência aos poucos e o kart endireita sem estalo, fechando um pouco a curva para onde o bico apontava. O volante responde com força total desde o primeiro instante (dá para emendar o S seguinte)',
